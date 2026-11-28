@@ -1,7 +1,7 @@
 # 🏗️ SEHATI — Project Architecture
 
 > **Document Version:** 1.0.0
-> **Last Updated:** November 2, 2026
+> **Last Updated:** November 28, 2026
 > **Status:** Approved — Phase 0 (Initial Setup)
 
 ---

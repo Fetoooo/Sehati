@@ -287,6 +287,7 @@ cd src/Sehati.Web && ng test   # Frontend tests
 ## Documentation
 
 - [Deployment Guide (Docker and Azure Container Apps)](docs/DEPLOYMENT.md)
+- [Project Handover Presentation](docs/SEHATI_PROJECT_HANDOVER.pptx)
 - [Azure infrastructure template](infra/azure/main.bicep)
 
 | Document | Description |

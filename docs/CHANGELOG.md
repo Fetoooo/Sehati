@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
+- Phase 11 handover review: aligned Phase 10 status between roadmap and tracker, refreshed setup guidance to .NET 10 / Angular 22, and added `docs/SEHATI_PROJECT_HANDOVER.pptx`. Azure production deployment, production database migration, and the versioned release remain pending external access/operator work and release approval.
 - Phase 11 deployment preparation: Docker images and Compose stack for the API and Angular frontend, plus an Azure Container Apps Bicep template using managed ACR pulls and an internal API.
 - Docker Compose configuration validation, both container image builds, and a temporary API/frontend smoke test pass; Azure Bicep build/lint/parameter-file validation also pass.
 - The Angular production build and npm audit pass with 0 vulnerabilities; Angular reports bundle-size warnings for the initial chunk (898 kB raw against a 500 kB warning budget) and landing styles (30.13 kB against 25 kB).

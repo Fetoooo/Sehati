@@ -1,8 +1,8 @@
 # 📊 SEHATI — Progress Tracker
 
-> **Last Updated:** November 20, 2026
+> **Last Updated:** November 28, 2026
 > **Current Phase:** Phase 11 (Deployment & Final Documentation) In Progress
-> **Overall Completion:** 92%
+> **Status:** Local preparation is ready for handover; production Azure/database operations and release approval remain pending.
 
 ---
 
@@ -20,7 +20,7 @@ Phase  7: Core Backend — Rx, Consent & Audit    ██████████
 Phase  8: Frontend Foundation & UI              ████████████████████ 100%
 Phase  9: Frontend–Backend Integration          ████████████████████ 100%
 Phase 10: Testing, Security & Performance       ████████████████████ 100%
-Phase 11: Deployment & Final Documentation      █████████████░░░░░░░  65%
+Phase 11: Deployment & Final Documentation      Local preparation complete; production and release steps pending
 ```
 
 ---
@@ -170,11 +170,17 @@ Phase 11: Deployment & Final Documentation      ██████████�
 - [ ] Production database provisioned and migration executed by operator
 - [x] Build both Docker images; Compose smoke check returns API health and frontend HTTP 200, and temporary containers are removed afterward
 - [x] Run backend test suite and complete vulnerability metadata review on .NET 10
-- [ ] Deployment configuration applied to an Azure subscription and smoke checked
 - [x] All current setup and deployment documentation reviewed and updated
-- [ ] Code cleanup
+- [x] Reviewed docs for current .NET 10 / Angular 22 setup; corrected Phase 10 status and roadmap/tracker mismatch
+- [x] Searched source and tests for TODO, FIXME, and NotImplementedException markers; none found
+- [x] Prepared project handover presentation
+- [ ] Broader dead-code/refactoring review requires team/code-owner review
 - [x] Final backend, container, Compose, and Azure template validation completed
-- [ ] Release tagged
+- [ ] Re-run validation against this handover checkout: `dotnet test` could not restore packages from the configured offline feed; `npm`, `docker`, and `az` are not installed here
+- [ ] Production Azure deployment and smoke check (subscription access and approved settings required)
+- [ ] Production database provisioned, backed up, and migrated by database operator
+- [ ] Release version approved and tag created
+- [ ] Final release changelog entry and GitHub push
 
 ---
 
@@ -190,7 +196,7 @@ Phase 11: Deployment & Final Documentation      ██████████�
 
 | ID | Description | Impact | Status | Assigned To |
 |----|-------------|--------|--------|-------------|
-| — | No blockers | — | — | — |
+| ENV-01 | Azure/Docker/npm CLIs and production database secrets are unavailable in this workspace | Production deployment, migration, and post-deployment checks cannot run here | Awaiting project access/tooling | Project owner / operations |
 
 ---
 
@@ -199,12 +205,19 @@ Phase 11: Deployment & Final Documentation      ██████████�
 | Metric | Value |
 |--------|-------|
 | **Latest Successful Build** | .NET 10 Release solution build succeeded; 0 warnings, 0 errors |
-| **Latest Test Run** | 156 backend tests passed on .NET 10; 27 frontend tests passed after Angular 22 upgrade |
+| **Latest Recorded Test Run** | 156 backend tests passed on .NET 10; 27 frontend tests passed after Angular 22 upgrade. This checkout's rerun is pending because package restore only sees an offline feed. |
 | **Backend Test Count** | 156 (latest run on .NET 10) |
 | **Frontend Test Count** | 27 (last run) |
 | **Container Validation** | API and web images build; smoke test returns `Healthy` and HTTP 200 |
-| **Latest GitHub Commit** | Phase 10 completion changes on the feature branch; Phase 11 changes are ready for commit after final validation |
+| **Latest GitHub Commit** | `9820274` — `feat(deploy): add Docker and Azure deployment support` (checked-out feature branch before this review's local edits) |
 | **GitHub Branch** | `feature/phase-10-security-performance` |
+
+### External actions needed to close Phase 11
+
+- A project owner must provide access to the intended Azure subscription and approve the resource name, region, capacity, domain, and cost settings before deployment.
+- The database operator must provision production SQL, take and verify a backup, review the generated migration SQL, then execute the migration and confirm application connectivity.
+- The project owner must approve the release version before a changelog release section and Git tag are created.
+- This workspace has no Azure CLI, Docker CLI, npm CLI, production connection string, JWT deployment secret, or public-origin setting; production deployment and the post-deployment smoke check cannot run here.
 
 ---
 
