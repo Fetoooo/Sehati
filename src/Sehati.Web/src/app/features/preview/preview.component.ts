@@ -49,7 +49,7 @@ export class PreviewComponent implements OnInit {
   // API Status State
   apiStatus: 'checking' | 'connected' | 'offline' = 'checking';
   healthData: HealthResponse | null = null;
-  apiBaseUrl = 'https://localhost:7154'; // Standard ASP.NET Core HTTPS port or local
+  apiBaseUrl = 'https://localhost:60341'; // Local ASP.NET Core HTTPS port from launchSettings.json
 
   // Active Tab / View
   activeTab: 'passport' | 'architecture' | 'entities' | 'workflow' = 'passport';

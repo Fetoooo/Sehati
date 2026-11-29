@@ -4,8 +4,14 @@ using System.Text.Json;
 using FluentAssertions;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
+using Microsoft.AspNetCore.TestHost;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.DependencyInjection.Extensions;
 using Sehati.Application.DTOs.Auth;
+using Sehati.Infrastructure.Persistence;
 using Xunit;
 
 namespace Sehati.Tests.Integration.Controllers;
@@ -57,6 +63,15 @@ public class SecurityAndRateLimitingTests : IClassFixture<CustomWebApplicationFa
                     { "RateLimiting:AuthPermitLimit", "2" },
                     { "RateLimiting:AuthWindowSeconds", "60" }
                 });
+            });
+
+            builder.ConfigureTestServices(services =>
+            {
+                services.RemoveAll<SehatiDbContext>();
+                services.RemoveAll<DbContextOptions<SehatiDbContext>>();
+                services.RemoveAll<IDbContextOptionsConfiguration<SehatiDbContext>>();
+                services.AddDbContext<SehatiDbContext>(options =>
+                    options.UseInMemoryDatabase("RateLimitingTestDb"));
             });
         });
 

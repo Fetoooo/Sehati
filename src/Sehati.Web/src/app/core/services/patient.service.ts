@@ -38,7 +38,7 @@ export class PatientService {
   }
 
   getPatientByUnifiedId(unifiedId: string): Observable<PatientDetailDto> {
-    return this.http.get<PatientDetailDto>(`${this.baseUrl}/by-unified-id/${unifiedId}`);
+    return this.http.get<PatientDetailDto>(`${this.baseUrl}/unified/${unifiedId}`);
   }
 
   searchPatients(query: string): Observable<PatientDto[]> {

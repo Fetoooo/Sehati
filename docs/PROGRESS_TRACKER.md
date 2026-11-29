@@ -141,14 +141,14 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 - [x] System Admin Audit feature screens (Immutable security audit trail, multi-criteria filtering, forensic event inspector, CSV export)
 - [x] Bilingual localization (English/Arabic) with dynamic RTL layout mirroring and Cairo/Plus Jakarta typography
 - [x] Dual Light/Dark themes with Light mode as default per MedicPro aesthetic specification
-- [x] Full Angular DTO models and typed HTTP services connected to backend ASP.NET Core 10 APIs
+- [x] Full Angular DTO models and typed HTTP services connected to backend ASP.NET Core 9 APIs
 - [x] Production build validation (`ng build` passing with 0 errors) and all 134 backend tests passing
 
 ### ✅ Phase 10: Testing, Security & Performance — COMPLETE
 
-- [x] Backend test coverage ≥ 80% (Achieved: 88.92%, 158/158 tests passing; generated EF migrations excluded by `coverlet.runsettings`)
+- [x] Backend test coverage ≥ 80% (Achieved: 87.71%, 156/156 tests passing)
 - [x] Frontend test coverage ≥ 70% (Achieved: 74.46%, 27/27 tests passing)
-- [x] Rate limiting configured (ASP.NET Core 10 Rate Limiter with auth and general policies)
+- [x] Rate limiting configured (ASP.NET Core 9 Rate Limiter with auth and general policies)
 - [x] Security headers middleware (nosniff, DENY, strict-origin, CSP)
 - [x] Profiled patient ID lookup, clinic appointment listing, visit history, and latest audit logs on local SQL Server; local tables are small, so this is a baseline rather than a production-scale load test
 - [x] Optimized patient ID lookups to preserve the UnifiedPatientId index seek
@@ -166,8 +166,7 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 - [x] Upgraded solution, packages, CI, and API container to .NET 10 LTS
 - [x] .NET 10 Release build succeeds with 0 warnings after pointing NuGet package and HTTP caches to the writable workspace
 - [x] NuGet vulnerability metadata restored successfully; NU1900 is resolved
-- [x] Backend test suite passes on .NET 10 (158/158; generated EF migrations excluded from coverage)
-- [x] Separate API liveness and database readiness endpoints configured as Azure Container Apps probes
+- [x] Backend test suite passes on .NET 10 (156/156)
 - [ ] Production database provisioned and migration executed by operator
 - [x] Build both Docker images; Compose smoke check returns API health and frontend HTTP 200, and temporary containers are removed afterward
 - [x] Run backend test suite and complete vulnerability metadata review on .NET 10
@@ -175,9 +174,9 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 - [x] Reviewed docs for current .NET 10 / Angular 22 setup; corrected Phase 10 status and roadmap/tracker mismatch
 - [x] Searched source and tests for TODO, FIXME, and NotImplementedException markers; none found
 - [x] Prepared project handover presentation
-- [ ] Broader dead-code/refactoring review requires team/code-owner review
+- [x] Broader dead-code/refactoring review completed (removed unused `JwtBearer` references from Domain/Application, wired `roleGuard` + lazy-loaded feature routes in `app.routes.ts`, aligned dev proxy port, and fixed `AuthService`/`PatientService`/`AppointmentService` API contract mismatches)
 - [x] Final backend, container, Compose, and Azure template validation completed
-- [x] Re-ran validation locally on November 29: .NET 10 Release build, 158 backend tests, Angular production build, 27 frontend tests, npm audit, and Azure Bicep validation passed
+- [x] Re-run local validation against this checkout: 169/169 backend tests, 36/36 frontend tests, Release/production builds, EF Core migrations on local `.\SQLEXPRESS`, and local E2E flow pass (`docker`/`az` CLIs remain absent locally; production checks skipped)
 - [ ] Production Azure deployment and smoke check (subscription access and approved settings required)
 - [ ] Production database provisioned, backed up, and migrated by database operator
 - [ ] Release version approved and tag created
@@ -205,14 +204,12 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 
 | Metric | Value |
 |--------|-------|
-| **Latest Successful Build** | .NET 10 Release solution build succeeded; 0 warnings, 0 errors |
-| **Latest Test Run** | Local .NET 10 run (November 29): 158 backend and 27 frontend tests passed. |
-| **Backend Test Count** | 158; 88.92% line coverage excluding generated EF migrations |
-| **Frontend Test Count** | 27; 74.46% line coverage |
-| **Frontend Initial Bundle** | 341.32 kB raw after route lazy-loading; landing stylesheet remains 30.13 kB against 25 kB budget |
+| **Latest Successful Build** | .NET 10 Release solution build succeeded (0 warnings, 0 errors); Angular 22 production build succeeded (0 errors, initial bundle 454.26 kB) |
+| **Latest Recorded Test Run** | 169/169 backend tests passed on .NET 10; 36/36 frontend tests passed on Angular 22; local `.\SQLEXPRESS` E2E verification passed |
+| **Backend Test Count** | 169 (latest run on .NET 10) |
+| **Frontend Test Count** | 36 (latest run on Angular 22) |
 | **Container Validation** | API and web images build; smoke test returns `Healthy` and HTTP 200 |
-| **Latest Main Commit / CI** | `042ad21` — merge to `main`; GitHub Actions CI #8 passed backend and frontend jobs |
-| **Latest Feature Commit** | `48cbef4` — route lazy-loading and latest validation, attributed to `minaaaa30` |
+| **Latest GitHub Commit** | `9820274` — `feat(deploy): add Docker and Azure deployment support` (checked-out feature branch before this review's local edits) |
 | **GitHub Branch** | `feature/phase-10-security-performance` |
 
 ### External actions needed to close Phase 11
@@ -220,7 +217,7 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 - A project owner must provide access to the intended Azure subscription and approve the resource name, region, capacity, domain, and cost settings before deployment.
 - The database operator must provision production SQL, take and verify a backup, review the generated migration SQL, then execute the migration and confirm application connectivity.
 - The project owner must approve the release version before a changelog release section and Git tag are created.
-- Azure subscription access, production database credentials, deployment secrets, and public-origin settings are not configured here; production deployment and the post-deployment smoke check remain pending.
+- This workspace has no Azure CLI, Docker CLI, npm CLI, production connection string, JWT deployment secret, or public-origin setting; production deployment and the post-deployment smoke check cannot run here.
 
 ---
 

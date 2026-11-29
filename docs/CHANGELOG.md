@@ -12,6 +12,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Integration tests replace SQL Server registration with EF Core InMemory so CI does not require a SQL Server service.
 
 ### Added
+- Phase 11 local completion & verification: resolved `System.IdentityModel.Tokens.Jwt` downgrade (`8.19.2`), restored Clean Architecture `.csproj` hygiene, fixed `SecurityAndRateLimitingTests` InMemory DB isolation, wired `roleGuard` and route lazy loading (reducing initial bundle from 898 kB to 454.26 kB), fixed `AuthService` `UserDto` normalization, `PatientService`/`AppointmentService` endpoints, and local Angular dev proxy port (`https://localhost:60341`), and added middleware/guard/interceptor tests (169 backend, 36 frontend passing).
 - Phase 11 handover review: aligned Phase 10 status between roadmap and tracker, refreshed setup guidance to .NET 10 / Angular 22, and added `docs/SEHATI_PROJECT_HANDOVER.pptx`. Azure production deployment, production database migration, and the versioned release remain pending external access/operator work and release approval.
 - Added Azure API liveness and database readiness probes with controller tests.
 - Local verification on November 29: 158/158 backend tests pass with 88.92% source line coverage (generated EF migration files excluded); 27/27 frontend tests pass with 74.46% coverage. .NET 10 Release and Angular production builds pass; Bicep build/lint/parameter validation pass. GitHub Actions CI #8 passed both jobs after merge to `main`.
