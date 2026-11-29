@@ -565,8 +565,8 @@ feat(integration): complete frontend-backend integration for all feature modules
 **Objective:** Comprehensive testing, security audit, performance optimization, and bug fixing.
 
 ### Deliverables
-- [x] Complete unit test suite (backend 87.71% coverage; frontend 74.46%)
-- [x] Integration test suite (156 backend tests pass)
+- [x] Complete unit test suite (backend 88.92% source coverage with generated EF migrations excluded; frontend 74.46%)
+- [x] Integration test suite (158 backend tests pass)
 - [x] API endpoint tests
 - [x] Frontend component tests (27 tests pass)
 - [x] Security review and hardening
@@ -574,7 +574,7 @@ feat(integration): complete frontend-backend integration for all feature modules
 - [x] Bug fixes from testing
 
 ### Tasks
-1. [x] Achieve backend and frontend test coverage targets (87.71% and 74.46%)
+1. [x] Achieve backend and frontend test coverage targets (88.92% and 74.46%)
 2. [x] Run security audit and hardening review
 3. [x] Implement rate limiting
 4. [x] Review CORS configuration
@@ -607,6 +607,7 @@ test(qa): complete testing suite, security hardening, and performance optimizati
 
 ### Deliverables
 - [x] Deployment configuration (Docker and Azure Container Apps)
+- [x] API liveness and database readiness probes
 - [x] Production database migration plan documented; production execution remains an operator action
 - [x] README setup prerequisites updated for .NET 10 LTS and Angular 22; deployment guide linked
 - [x] Project setup and deployment documentation reviewed and aligned with .NET 10 / Angular 22
