@@ -16,6 +16,7 @@ export interface UserDto {
   phoneNumber?: string | null;
   roleId: number;
   roleName: UserRole;
+  role?: UserRole | string;
   isActive: boolean;
   unifiedPatientId?: string | null;
   specialty?: string | null;

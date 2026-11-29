@@ -38,10 +38,21 @@ export class AuthService {
     const raw = this.storage.getItem(USER_KEY);
     if (!raw) return null;
     try {
-      return JSON.parse(raw) as UserDto;
+      return this.normalizeUser(JSON.parse(raw) as UserDto);
     } catch {
       return null;
     }
+  }
+
+  private normalizeUser(user: UserDto): UserDto {
+    const resolvedRole = (user.roleName || user.role) as UserRole;
+    return {
+      ...user,
+      id: user.id ?? (user.userId !== undefined ? String(user.userId) : ''),
+      phoneNumber: user.phoneNumber ?? user.phone ?? null,
+      roleName: resolvedRole,
+      role: resolvedRole
+    };
   }
 
   public getToken(): string | null {
@@ -72,12 +83,13 @@ export class AuthService {
 
   public refreshToken(): Observable<TokenResponseDto> {
     const refreshToken = this.getRefreshToken();
+    const accessToken = this.getToken() ?? '';
     if (!refreshToken) {
       this.logout();
       return throwError(() => new Error('No refresh token available'));
     }
 
-    return this.http.post<TokenResponseDto>(`${this.baseUrl}/refresh-token`, { refreshToken }).pipe(
+    return this.http.post<TokenResponseDto>(`${this.baseUrl}/refresh-token`, { accessToken, refreshToken }).pipe(
       tap((res) => this.handleAuthSuccess(res)),
       catchError((err) => {
         this.logout();
@@ -111,13 +123,14 @@ export class AuthService {
       this.storage.setItem(REFRESH_TOKEN_KEY, response.refreshToken);
     }
     if (response.user) {
-      this.storage.setItem(USER_KEY, JSON.stringify(response.user));
-      this.currentUserSignal.set(response.user);
+      const normalized = this.normalizeUser(response.user);
+      this.storage.setItem(USER_KEY, JSON.stringify(normalized));
+      this.currentUserSignal.set(normalized);
     }
   }
 
-  public hasRole(role: UserRole | string): boolean {
+  public hasRole(...roles: (UserRole | string)[]): boolean {
     const current = this.currentUserSignal();
-    return !!current && current.roleName === role;
+    return !!current && roles.includes(current.roleName);
   }
 }

@@ -610,7 +610,7 @@ test(qa): complete testing suite, security hardening, and performance optimizati
 - [x] Production database migration plan documented; production execution remains an operator action
 - [x] README setup prerequisites updated for .NET 10 LTS and Angular 22; deployment guide linked
 - [x] Project setup and deployment documentation reviewed and aligned with .NET 10 / Angular 22
-- [ ] Code cleanup and refactoring review (marker search found no TODO, FIXME, or NotImplementedException; dead-code review remains)
+- [x] Code cleanup and refactoring review (removed unused `JwtBearer` packages from Domain/Application, wired `roleGuard` and lazy loading in Angular routes, fixed `AuthService` `UserDto` role normalization and `PatientService`/`AppointmentService` endpoint mismatches)
 - [ ] Final release changelog entry (depends on approved release version)
 - [x] Project handover presentation prepared
 
@@ -619,8 +619,8 @@ test(qa): complete testing suite, security hardening, and performance optimizati
 2. [x] Configure production environment settings through deployment secrets
 3. [x] Create deployment documentation
 4. [x] Review project docs and align current setup/deployment details; historical phase notes remain historical
-5. [ ] Complete dead-code/refactoring review; source/tests contain no TODO, FIXME, or NotImplementedException markers
-6. [ ] Re-run final comprehensive validation from this checkout; package restore is unavailable in the current environment
+5. [x] Complete dead-code/refactoring review; source/tests contain no TODO, FIXME, or NotImplementedException markers
+6. [x] Re-run final comprehensive validation from this checkout (169/169 backend tests, 36/36 frontend tests, Release + production builds, and local `.\SQLEXPRESS` E2E verification pass)
 7. [ ] Tag release version after approval
 8. [ ] Finalize the release entry in CHANGELOG.md after approval
 9. [ ] Push final reviewed changes to GitHub

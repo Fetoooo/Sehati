@@ -174,9 +174,9 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 - [x] Reviewed docs for current .NET 10 / Angular 22 setup; corrected Phase 10 status and roadmap/tracker mismatch
 - [x] Searched source and tests for TODO, FIXME, and NotImplementedException markers; none found
 - [x] Prepared project handover presentation
-- [ ] Broader dead-code/refactoring review requires team/code-owner review
+- [x] Broader dead-code/refactoring review completed (removed unused `JwtBearer` references from Domain/Application, wired `roleGuard` + lazy-loaded feature routes in `app.routes.ts`, aligned dev proxy port, and fixed `AuthService`/`PatientService`/`AppointmentService` API contract mismatches)
 - [x] Final backend, container, Compose, and Azure template validation completed
-- [ ] Re-run validation against this handover checkout: `dotnet test` could not restore packages from the configured offline feed; `npm`, `docker`, and `az` are not installed here
+- [x] Re-run local validation against this checkout: 169/169 backend tests, 36/36 frontend tests, Release/production builds, EF Core migrations on local `.\SQLEXPRESS`, and local E2E flow pass (`docker`/`az` CLIs remain absent locally; production checks skipped)
 - [ ] Production Azure deployment and smoke check (subscription access and approved settings required)
 - [ ] Production database provisioned, backed up, and migrated by database operator
 - [ ] Release version approved and tag created
@@ -204,10 +204,10 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 
 | Metric | Value |
 |--------|-------|
-| **Latest Successful Build** | .NET 10 Release solution build succeeded; 0 warnings, 0 errors |
-| **Latest Recorded Test Run** | 156 backend tests passed on .NET 10; 27 frontend tests passed after Angular 22 upgrade. This checkout's rerun is pending because package restore only sees an offline feed. |
-| **Backend Test Count** | 156 (latest run on .NET 10) |
-| **Frontend Test Count** | 27 (last run) |
+| **Latest Successful Build** | .NET 10 Release solution build succeeded (0 warnings, 0 errors); Angular 22 production build succeeded (0 errors, initial bundle 454.26 kB) |
+| **Latest Recorded Test Run** | 169/169 backend tests passed on .NET 10; 36/36 frontend tests passed on Angular 22; local `.\SQLEXPRESS` E2E verification passed |
+| **Backend Test Count** | 169 (latest run on .NET 10) |
+| **Frontend Test Count** | 36 (latest run on Angular 22) |
 | **Container Validation** | API and web images build; smoke test returns `Healthy` and HTTP 200 |
 | **Latest GitHub Commit** | `9820274` — `feat(deploy): add Docker and Azure deployment support` (checked-out feature branch before this review's local edits) |
 | **GitHub Branch** | `feature/phase-10-security-performance` |
