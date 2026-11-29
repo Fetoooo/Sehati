@@ -332,7 +332,7 @@ public async Task GetPatient_AsDifferentPatient_Returns403()
 
 ### Current verification status
 
-The latest recorded GitHub Actions run on `main` passed both backend and frontend jobs on November 22, 2026. Local validation on November 29, 2026 passed 158 backend tests with 88.92% line coverage and 27 frontend tests with 74.46% line coverage. Backend coverage uses the repository's `coverlet.runsettings`, which excludes generated EF Core migration and designer files. API integration tests use `WebApplicationFactory` and EF Core InMemory; production SQL Server migration behavior must be reviewed and validated separately. Browser-based E2E journeys and production-scale load tests have not been completed.
+GitHub Actions CI run #8 passed both backend and frontend jobs for merge commit `042ad21` on November 29, 2026. Local validation on the same date passed 158 backend tests with 88.92% line coverage and 27 frontend tests with 74.46% line coverage. Backend coverage uses the repository's `coverlet.runsettings`, which excludes generated EF Core migration and designer files. API integration tests use `WebApplicationFactory` and EF Core InMemory; production SQL Server migration behavior must be reviewed and validated separately. Browser-based E2E journeys and production-scale load tests have not been completed.
 
 ## 12. Test Execution Commands
 

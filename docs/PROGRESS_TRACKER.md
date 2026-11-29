@@ -211,6 +211,7 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 | **Frontend Test Count** | 27; 74.46% line coverage |
 | **Frontend Initial Bundle** | 341.32 kB raw after route lazy-loading; landing stylesheet remains 30.13 kB against 25 kB budget |
 | **Container Validation** | API and web images build; smoke test returns `Healthy` and HTTP 200 |
+| **Latest Main Commit / CI** | `042ad21` — merge to `main`; GitHub Actions CI #8 passed backend and frontend jobs |
 | **Latest Feature Commit** | `48cbef4` — route lazy-loading and latest validation, attributed to `minaaaa30` |
 | **GitHub Branch** | `feature/phase-10-security-performance` |
 

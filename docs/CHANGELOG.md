@@ -14,7 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Phase 11 handover review: aligned Phase 10 status between roadmap and tracker, refreshed setup guidance to .NET 10 / Angular 22, and added `docs/SEHATI_PROJECT_HANDOVER.pptx`. Azure production deployment, production database migration, and the versioned release remain pending external access/operator work and release approval.
 - Added Azure API liveness and database readiness probes with controller tests.
-- Local verification on November 29: 158/158 backend tests pass with 88.92% source line coverage (generated EF migration files excluded); 27/27 frontend tests pass with 74.46% coverage. .NET 10 Release and Angular production builds pass; Bicep build/lint/parameter validation pass.
+- Local verification on November 29: 158/158 backend tests pass with 88.92% source line coverage (generated EF migration files excluded); 27/27 frontend tests pass with 74.46% coverage. .NET 10 Release and Angular production builds pass; Bicep build/lint/parameter validation pass. GitHub Actions CI #8 passed both jobs after merge to `main`.
 - Phase 11 deployment preparation: Docker images and Compose stack for the API and Angular frontend, plus an Azure Container Apps Bicep template using managed ACR pulls and an internal API.
 - Docker Compose configuration validation, both container image builds, and a temporary API/frontend smoke test pass; Azure Bicep build/lint/parameter-file validation also pass.
 - Angular production build and npm audit pass with 0 vulnerabilities; lazy-loaded routes reduced the raw initial bundle to 341.32 kB. Landing stylesheet remains 30.13 kB against a 25 kB component budget.
