@@ -76,6 +76,9 @@ describe('AuthService', () => {
     expect(service.isAuthenticated()).toBeTrue();
     expect(service.currentUser()?.email).toBe('sarah@sehati.com');
     expect(service.userRole()).toBe(UserRole.Doctor);
+    expect(service.hasRole(UserRole.Doctor)).toBeTrue();
+    expect(service.hasRole(UserRole.ClinicAdmin, UserRole.Doctor)).toBeTrue();
+    expect(service.hasRole(UserRole.Patient)).toBeFalse();
   });
 
   it('should clear stored credentials on logout', () => {
@@ -91,5 +94,33 @@ describe('AuthService', () => {
     expect(storageSpy.removeItem).toHaveBeenCalledWith('sehati_refresh_token');
     expect(storageSpy.removeItem).toHaveBeenCalledWith('sehati_user');
     expect(service.isAuthenticated()).toBeFalse();
+  });
+
+  it('should normalize backend UserDto shape using role, userId, and phone fields', () => {
+    const backendPayload = {
+      accessToken: 'backend-access-token',
+      refreshToken: 'backend-refresh-token',
+      expiresIn: 3600,
+      user: {
+        userId: 7,
+        email: 'patient@sehati.com',
+        phone: '+201012345678',
+        role: 'Patient',
+        fullName: 'Ahmed Mohamed',
+        unifiedPatientId: 'SH-2026-000001',
+        isActive: true,
+        createdAt: '2026-11-29T10:00:00Z'
+      }
+    };
+
+    service.login({ emailOrPhone: 'patient@sehati.com', password: 'TestPassword123!' }).subscribe();
+
+    const req = httpMock.expectOne('/api/v1/auth/login');
+    req.flush(backendPayload);
+
+    expect(service.userRole()).toBe(UserRole.Patient);
+    expect(service.hasRole(UserRole.Patient)).toBeTrue();
+    expect(service.currentUser()?.id).toBe('7');
+    expect(service.currentUser()?.phoneNumber).toBe('+201012345678');
   });
 });

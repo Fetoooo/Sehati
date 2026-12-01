@@ -39,7 +39,7 @@ export class AppointmentService {
   }
 
   updateStatus(id: string, status: AppointmentStatus): Observable<AppointmentDto> {
-    return this.http.put<AppointmentDto>(`${this.baseUrl}/${id}/status`, { status });
+    return this.http.patch<AppointmentDto>(`${this.baseUrl}/${id}/status`, { status });
   }
 
   getDailyQueue(clinicId: string, date?: string): Observable<DailyQueueItemDto[]> {
