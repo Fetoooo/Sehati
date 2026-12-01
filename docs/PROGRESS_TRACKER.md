@@ -1,8 +1,8 @@
 # 📊 SEHATI — Progress Tracker
 
-> **Last Updated:** November 28, 2026
+> **Last Updated:** December 1, 2026
 > **Current Phase:** Phase 11 (Deployment & Final Documentation) In Progress
-> **Status:** Local preparation is ready for handover; production Azure/database operations and release approval remain pending.
+> **Status:** Local backend, frontend, browser checks, and dependency audit are passing; production Azure/database operations and release approval remain pending.
 
 ---
 
@@ -166,7 +166,7 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 - [x] Upgraded solution, packages, CI, and API container to .NET 10 LTS
 - [x] .NET 10 Release build succeeds with 0 warnings after pointing NuGet package and HTTP caches to the writable workspace
 - [x] NuGet vulnerability metadata restored successfully; NU1900 is resolved
-- [x] Backend test suite passes on .NET 10 (156/156)
+- [x] Backend test suite passes on .NET 10 (173/173 in the latest local run)
 - [ ] Production database provisioned and migration executed by operator
 - [x] Build both Docker images; Compose smoke check returns API health and frontend HTTP 200, and temporary containers are removed afterward
 - [x] Run backend test suite and complete vulnerability metadata review on .NET 10
@@ -176,7 +176,9 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 - [x] Prepared project handover presentation
 - [x] Broader dead-code/refactoring review completed (removed unused `JwtBearer` references from Domain/Application, wired `roleGuard` + lazy-loaded feature routes in `app.routes.ts`, aligned dev proxy port, and fixed `AuthService`/`PatientService`/`AppointmentService` API contract mismatches)
 - [x] Final backend, container, Compose, and Azure template validation completed
-- [x] Re-run local validation against this checkout: 169/169 backend tests, 36/36 frontend tests, Release/production builds, EF Core migrations on local `.\SQLEXPRESS`, and local E2E flow pass (`docker`/`az` CLIs remain absent locally; production checks skipped)
+- [x] Re-run local validation against this checkout: 173/173 backend, 37/37 frontend unit, and 4/4 browser E2E tests pass; prior Release/production builds, EF Core migrations on local `.\SQLEXPRESS`, and local E2E flow pass (`docker`/`az` CLIs remain absent locally; production checks skipped)
+- [x] Harden Consent API ownership: patients can manage only their own permissions, and doctors can view only permissions linked to their accounts; GitHub Actions CI run #14 passed both jobs for `d4925d4`
+- [x] Add Playwright browser checks to CI for login, protected-route return, invalid credentials, and password visibility; fix role-based default login paths to existing routes
 - [ ] Production Azure deployment and smoke check (subscription access and approved settings required)
 - [ ] Production database provisioned, backed up, and migrated by database operator
 - [ ] Release version approved and tag created
@@ -196,7 +198,7 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 
 | ID | Description | Impact | Status | Assigned To |
 |----|-------------|--------|--------|-------------|
-| ENV-01 | Azure/Docker/npm CLIs and production database secrets are unavailable in this workspace | Production deployment, migration, and post-deployment checks cannot run here | Awaiting project access/tooling | Project owner / operations |
+| ENV-01 | Azure/Docker CLIs and production database secrets are unavailable in this workspace | Production deployment, migration, and post-deployment checks cannot run here | Awaiting project access/tooling | Project owner / operations |
 
 ---
 
@@ -205,12 +207,13 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 | Metric | Value |
 |--------|-------|
 | **Latest Successful Build** | .NET 10 Release solution build succeeded (0 warnings, 0 errors); Angular 22 production build succeeded (0 errors, initial bundle 454.26 kB) |
-| **Latest Recorded Test Run** | 169/169 backend tests passed on .NET 10; 36/36 frontend tests passed on Angular 22; local `.\SQLEXPRESS` E2E verification passed |
-| **Backend Test Count** | 169 (latest run on .NET 10) |
-| **Frontend Test Count** | 36 (latest run on Angular 22) |
+| **Latest Recorded Test Run** | 173/173 backend, 37/37 frontend unit, and 4/4 browser E2E tests passed locally; GitHub Actions CI run #14 passed backend and frontend jobs for the prior consent-security commit |
+| **Backend Test Count** | 173 (latest local run on .NET 10) |
+| **Frontend Test Count** | 37 unit tests (latest run on Angular 22) |
+| **Browser E2E Test Count** | 4 Playwright checks (latest local run) |
 | **Container Validation** | API and web images build; smoke test returns `Healthy` and HTTP 200 |
-| **Latest GitHub Commit** | `9820274` — `feat(deploy): add Docker and Azure deployment support` (checked-out feature branch before this review's local edits) |
-| **GitHub Branch** | `feature/phase-10-security-performance` |
+| **Last CI-Verified GitHub Commit** | `d4925d4` — `fix(consent): enforce record ownership` (merged into `main`; CI run #14 passed) |
+| **GitHub Branch** | `main` |
 
 ### External actions needed to close Phase 11
 

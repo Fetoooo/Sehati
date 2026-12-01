@@ -1,7 +1,7 @@
 # 🧪 SEHATI — Testing Strategy
 
 > **Document Version:** 1.0.0  
-> **Last Updated:** November 28, 2026
+> **Last Updated:** December 1, 2026
 
 ---
 
@@ -332,7 +332,7 @@ public async Task GetPatient_AsDifferentPatient_Returns403()
 
 ### Current verification status
 
-GitHub Actions CI run #8 passed both backend and frontend jobs for merge commit `042ad21` on November 29, 2026. Local validation on the same date passed 158 backend tests with 88.92% line coverage and 27 frontend tests with 74.46% line coverage. Backend coverage uses the repository's `coverlet.runsettings`, which excludes generated EF Core migration and designer files. API integration tests use `WebApplicationFactory` and EF Core InMemory; production SQL Server migration behavior must be reviewed and validated separately. Browser-based E2E journeys and production-scale load tests have not been completed.
+GitHub Actions CI run #14 passed both backend and frontend jobs for commit `d4925d4` on `main` on December 1, 2026. Current local validation passes 173 backend tests, 37 Angular unit tests, and 4 Playwright browser checks. The frontend CI job now runs Angular unit tests, Playwright browser checks, and the production build. Backend coverage uses the repository's `coverlet.runsettings`, which excludes generated EF Core migration and designer files. API integration tests use `WebApplicationFactory` and EF Core InMemory; production SQL Server migration behavior must be reviewed and validated separately. The implemented browser checks cover authentication flows; full clinical browser journeys and production-scale load tests remain pending.
 
 ## 12. Test Execution Commands
 
