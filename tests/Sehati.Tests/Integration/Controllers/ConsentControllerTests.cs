@@ -124,6 +124,67 @@ public class ConsentControllerTests : IClassFixture<CustomWebApplicationFactory>
     }
 
     [Fact]
+    public async Task GrantAndRevokeAccess_PersistsWhenPermissionsAreReloaded()
+    {
+        var adminToken = await GetUserTokenAsync("ClinicAdmin");
+        var (patientToken, patient) = await RegisterPatientAsync();
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var doctorResponse = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/doctors", adminToken,
+            new CreateDoctorDto
+            {
+                FullName = $"Dr. Consent Persistence {suffix}",
+                Specialty = "Cardiology",
+                LicenseNumber = $"LIC-CP-{suffix}",
+                Phone = "+2010" + Random.Shared.Next(10000000, 99999999),
+                Email = $"dr.consent.persistence_{suffix}@sehati.com",
+                Password = TestAuthHelper.CreateValidPassword()
+            }));
+        doctorResponse.StatusCode.Should().Be(HttpStatusCode.Created);
+        var doctor = await doctorResponse.Content.ReadFromJsonAsync<DoctorDto>(JsonOptions);
+        doctor.Should().NotBeNull();
+
+        var grantResponse = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post,
+            $"/api/v1/consent/patient/{patient.PatientId}", patientToken,
+            new GrantAccessPermissionDto
+            {
+                DoctorId = doctor!.DoctorId,
+                AccessType = AccessType.ViewAndAddRecords,
+                ExpiresAt = DateTime.UtcNow.AddDays(7)
+            }));
+        grantResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var granted = await grantResponse.Content.ReadFromJsonAsync<AccessPermissionDto>(JsonOptions);
+        granted.Should().NotBeNull();
+
+        var permissionsAfterGrant = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get,
+            $"/api/v1/consent/patient/{patient.PatientId}", patientToken));
+        permissionsAfterGrant.StatusCode.Should().Be(HttpStatusCode.OK);
+        var persistedGrant = await permissionsAfterGrant.Content.ReadFromJsonAsync<List<AccessPermissionDto>>(JsonOptions);
+        persistedGrant.Should().ContainSingle(permission =>
+            permission.AccessPermissionId == granted!.AccessPermissionId &&
+            permission.DoctorId == doctor.DoctorId &&
+            permission.AccessType == AccessType.ViewAndAddRecords &&
+            permission.Status == AccessPermissionStatus.Active);
+
+        var revokeResponse = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post,
+            $"/api/v1/consent/patient/{patient.PatientId}/revoke/{granted!.AccessPermissionId}", patientToken));
+        revokeResponse.StatusCode.Should().Be(HttpStatusCode.NoContent);
+
+        var permissionsAfterRevoke = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get,
+            $"/api/v1/consent/patient/{patient.PatientId}", patientToken));
+        permissionsAfterRevoke.StatusCode.Should().Be(HttpStatusCode.OK);
+        var persistedRevocation = await permissionsAfterRevoke.Content.ReadFromJsonAsync<List<AccessPermissionDto>>(JsonOptions);
+        persistedRevocation.Should().ContainSingle(permission =>
+            permission.AccessPermissionId == granted.AccessPermissionId &&
+            permission.Status == AccessPermissionStatus.Revoked);
+
+        var checkResponse = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/consent/check", patientToken,
+            new CheckAccessDto { PatientId = patient.PatientId, DoctorId = doctor.DoctorId }));
+        checkResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        var checkAfterRevoke = await checkResponse.Content.ReadFromJsonAsync<AccessCheckResultDto>(JsonOptions);
+        checkAfterRevoke!.HasAccess.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task Patient_CanReadOwnPermissions_ButCannotReadAnotherPatientsPermissions()
     {
         var (ownerToken, owner) = await RegisterPatientAsync();
