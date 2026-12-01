@@ -6,7 +6,7 @@ import { ClinicService } from '../../core/services/clinic.service';
 import { AuthService } from '../../core/services/auth.service';
 import { LanguageService } from '../../core/services/language.service';
 import { AppointmentDto, AppointmentStatus } from '../../core/models/appointment.models';
-import { DoctorDto } from '../../core/models/clinic.models';
+import { ClinicDto, DoctorDto } from '../../core/models/clinic.models';
 
 @Component({
   selector: 'app-appointments',
@@ -29,6 +29,13 @@ import { DoctorDto } from '../../core/models/clinic.models';
           <span>{{ langService.isRtl() ? 'حجز موعد كشف جديد' : 'Book New Appointment' }}</span>
         </button>
       </header>
+
+      @if (errorMessage()) {
+        <div class="medic-alert alert-error" role="alert">{{ errorMessage() }}</div>
+      }
+      @if (successMessage()) {
+        <div class="medic-alert alert-success" role="status">{{ successMessage() }}</div>
+      }
 
       <!-- Status Filter Tabs -->
       <div class="filter-tabs">
@@ -133,16 +140,19 @@ import { DoctorDto } from '../../core/models/clinic.models';
               <div class="medic-form-group">
                 <label class="medic-label">{{ langService.isRtl() ? 'اختر الطبيب المعالج' : 'Select Doctor' }} <span class="req">*</span></label>
                 <select class="medic-select" formControlName="doctorId">
-                  <option value="doc-1">Dr. Sarah Ahmed (Cardiology)</option>
-                  <option value="doc-2">Dr. Mohamed Khaled (Pediatrics)</option>
-                  <option value="doc-3">Dr. Tarek Mostafa (Internal Medicine)</option>
+                  <option value="">{{ langService.isRtl() ? 'اختر الطبيب' : 'Select a doctor' }}</option>
+                  @for (doctor of doctors(); track doctor.id) {
+                    <option [value]="doctor.id">{{ doctor.fullName }} ({{ doctor.specialty }})</option>
+                  }
                 </select>
               </div>
               <div class="medic-form-group">
                 <label class="medic-label">{{ langService.isRtl() ? 'العيادة / المركز الطبي' : 'Clinic' }} <span class="req">*</span></label>
                 <select class="medic-select" formControlName="clinicId">
-                  <option value="1">Sehati Specialized Clinic - Nasr City</option>
-                  <option value="2">Nile Medical Center - Maadi</option>
+                  <option value="">{{ langService.isRtl() ? 'اختر العيادة' : 'Select a clinic' }}</option>
+                  @for (clinic of clinics(); track clinic.id) {
+                    <option [value]="clinic.id">{{ clinic.name }}</option>
+                  }
                 </select>
               </div>
               <div class="medic-form-group">
@@ -165,8 +175,8 @@ import { DoctorDto } from '../../core/models/clinic.models';
                 <button type="button" class="medic-btn btn-outline" (click)="closeBookModal()">
                   {{ langService.isRtl() ? 'إلغاء' : 'Cancel' }}
                 </button>
-                <button type="submit" class="medic-btn btn-primary" [disabled]="bookForm.invalid">
-                  {{ langService.isRtl() ? 'تأكيد الحجز' : 'Confirm Booking' }}
+                <button type="submit" class="medic-btn btn-primary" [disabled]="bookForm.invalid || saving()">
+                  {{ saving() ? (langService.isRtl() ? 'جارٍ الحفظ…' : 'Saving…') : (langService.isRtl() ? 'تأكيد الحجز' : 'Confirm Booking') }}
                 </button>
               </div>
             </form>
@@ -429,68 +439,63 @@ import { DoctorDto } from '../../core/models/clinic.models';
 })
 export class AppointmentsComponent implements OnInit {
   private appointmentService = inject(AppointmentService);
+  private clinicService = inject(ClinicService);
   private authService = inject(AuthService);
   public langService = inject(LanguageService);
   private fb = inject(FormBuilder);
 
   public user = this.authService.currentUser;
   public appointments = signal<AppointmentDto[]>([]);
+  public doctors = signal<DoctorDto[]>([]);
+  public clinics = signal<ClinicDto[]>([]);
+  public errorMessage = signal('');
+  public successMessage = signal('');
+  public saving = signal(false);
   public filterStatus = signal<string>('All');
   public showBookModal = false;
 
   public bookForm = this.fb.group({
-    doctorId: ['doc-1', Validators.required],
-    clinicId: ['1', Validators.required],
-    appointmentDateTime: ['2026-11-10T11:00', Validators.required],
+    doctorId: ['', Validators.required],
+    clinicId: ['', Validators.required],
+    appointmentDateTime: [this.defaultAppointmentDate(), Validators.required],
     type: ['FirstVisit'],
     notes: ['']
   });
 
   ngOnInit(): void {
     this.loadAppointments();
+    this.loadProviders();
   }
 
   loadAppointments(): void {
-    this.appointmentService.getAppointments().subscribe({
+    const patientId = this.user()?.patientId;
+    if (!patientId) {
+      this.errorMessage.set(this.langService.isRtl() ? 'تعذر تحديد ملف المريض. سجل الدخول مرة أخرى.' : 'Unable to identify the patient record. Please sign in again.');
+      return;
+    }
+    this.appointmentService.getAppointments(patientId).subscribe({
       next: (res) => this.appointments.set(res),
-      error: () => {
-        // Fallback demo appointments
-        this.appointments.set([
-          {
-            id: 'apt-1',
-            patientId: 'p-1',
-            patientName: this.user()?.fullName || 'Patient',
-            unifiedPatientId: 'SH-2026-004812',
-            doctorId: 'doc-1',
-            doctorName: 'Dr. Sarah Ahmed',
-            specialty: 'Cardiology Specialist',
-            clinicId: '1',
-            clinicName: 'Sehati Specialized Heart Center',
-            appointmentDateTime: '2026-11-06T10:30:00Z',
-            status: 'Confirmed',
-            type: 'Consultation',
-            queueNumber: 3,
-            createdAt: '2026-11-02T08:00:00Z'
-          },
-          {
-            id: 'apt-2',
-            patientId: 'p-1',
-            patientName: this.user()?.fullName || 'Patient',
-            unifiedPatientId: 'SH-2026-004812',
-            doctorId: 'doc-2',
-            doctorName: 'Dr. Mohamed Khaled',
-            specialty: 'Internal Medicine',
-            clinicId: '2',
-            clinicName: 'Nile PolyClinic Maadi',
-            appointmentDateTime: '2026-11-12T17:00:00Z',
-            status: 'Pending',
-            type: 'Follow-up',
-            queueNumber: 7,
-            createdAt: '2026-11-03T11:15:00Z'
-          }
-        ]);
-      }
+      error: () => this.errorMessage.set(this.langService.isRtl() ? 'تعذر تحميل مواعيدك من الخادم.' : 'Could not load your appointments from the server.')
     });
+  }
+
+  private loadProviders(): void {
+    this.clinicService.getDoctors().subscribe({
+      next: (doctors) => this.doctors.set(doctors),
+      error: () => this.errorMessage.set(this.langService.isRtl() ? 'تعذر تحميل قائمة الأطباء.' : 'Could not load doctors.')
+    });
+    this.clinicService.getClinics(1, 100).subscribe({
+      next: (response) => this.clinics.set(response.items.filter((clinic) => clinic.isActive)),
+      error: () => this.errorMessage.set(this.langService.isRtl() ? 'تعذر تحميل قائمة العيادات.' : 'Could not load clinics.')
+    });
+  }
+
+  private defaultAppointmentDate(): string {
+    const date = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
+    date.setMinutes(0, 0, 0);
+    date.setHours(11);
+    const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+    return local.toISOString().slice(0, 16);
   }
 
   filteredAppointments(): AppointmentDto[] {
@@ -520,33 +525,50 @@ export class AppointmentsComponent implements OnInit {
 
   onBookSubmit(): void {
     if (this.bookForm.invalid) return;
-
+    const patientId = this.user()?.patientId;
+    if (!patientId) return;
     const val = this.bookForm.value;
-    const newApt: AppointmentDto = {
-      id: 'apt-' + Date.now(),
-      patientId: String(this.user()?.id || this.user()?.userId || 'demo-p1'),
-      patientName: this.user()?.fullName || 'Patient',
-      unifiedPatientId: this.user()?.unifiedPatientId || 'SH-2026-004812',
-      doctorId: val.doctorId!,
-      doctorName: val.doctorId === 'doc-1' ? 'Dr. Sarah Ahmed' : val.doctorId === 'doc-2' ? 'Dr. Mohamed Khaled' : 'Dr. Tarek Mostafa',
-      specialty: 'Specialist Physician',
-      clinicId: val.clinicId!,
-      clinicName: val.clinicId === '1' ? 'Sehati Specialized Clinic - Nasr City' : 'Nile Medical Center - Maadi',
-      appointmentDateTime: val.appointmentDateTime!,
-      status: 'Confirmed',
-      type: val.type || 'FirstVisit',
-      queueNumber: Math.floor(Math.random() * 8) + 1,
-      createdAt: new Date().toISOString()
+    const start = new Date(val.appointmentDateTime!);
+    const end = new Date(start.getTime() + 30 * 60 * 1000);
+    const toDate = (date: Date) => {
+      const local = new Date(date.getTime() - date.getTimezoneOffset() * 60000);
+      return local.toISOString();
     };
-
-    this.appointments.update((list) => [newApt, ...list]);
-    this.closeBookModal();
+    const startIso = toDate(start);
+    const endIso = toDate(end);
+    this.saving.set(true);
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    this.appointmentService.createAppointment({
+      patientId,
+      doctorId: Number(val.doctorId),
+      clinicId: Number(val.clinicId),
+      appointmentDate: startIso.slice(0, 10),
+      startTime: `${startIso.slice(11, 16)}:00`,
+      endTime: `${endIso.slice(11, 16)}:00`,
+      notes: val.notes || null
+    }).subscribe({
+      next: (appointment) => {
+        this.appointments.update((list) => [appointment, ...list]);
+        this.successMessage.set(this.langService.isRtl() ? 'تم حفظ الموعد بنجاح.' : 'Appointment booked successfully.');
+        this.saving.set(false);
+        this.closeBookModal();
+      },
+      error: () => {
+        this.errorMessage.set(this.langService.isRtl() ? 'فشل حفظ الموعد. تحقق من الطبيب والعيادة والوقت المختار.' : 'Could not book the appointment. Check the doctor, clinic, and selected time.');
+        this.saving.set(false);
+      }
+    });
   }
 
   cancelAppointment(id: string): void {
-    this.appointments.update((list) =>
-      list.map((a) => (a.id === id ? { ...a, status: 'Cancelled' as AppointmentStatus } : a))
-    );
+    this.appointmentService.updateStatus(id, 'Cancelled').subscribe({
+      next: (appointment) => {
+        this.appointments.update((list) => list.map((item) => item.id === id ? appointment : item));
+        this.successMessage.set(this.langService.isRtl() ? 'تم إلغاء الموعد.' : 'Appointment cancelled successfully.');
+      },
+      error: () => this.errorMessage.set(this.langService.isRtl() ? 'تعذر إلغاء الموعد. حاول مرة أخرى.' : 'Could not cancel the appointment. Please try again.')
+    });
   }
 }
 

@@ -19,12 +19,39 @@ export interface AppointmentDto {
 }
 
 export interface CreateAppointmentDto {
-  patientId: string;
-  doctorId: string;
-  clinicId: string;
-  appointmentDateTime: string;
-  type?: string;
+  patientId: number;
+  doctorId: number;
+  clinicId: number;
+  appointmentDate: string;
+  startTime: string;
+  endTime: string;
   notes?: string | null;
+}
+
+export interface AppointmentApiDto {
+  appointmentId: number;
+  patientId: number;
+  patientName: string;
+  unifiedPatientId: string;
+  doctorId: number;
+  doctorName: string;
+  doctorSpecialty: string;
+  clinicId: number;
+  clinicName: string;
+  appointmentDate: string;
+  startTime: string;
+  endTime: string;
+  status: number;
+  notes?: string | null;
+}
+
+export interface PaginatedAppointmentsDto {
+  items: AppointmentApiDto[];
+  pageNumber: number;
+  totalPages: number;
+  totalCount: number;
+  hasPreviousPage: boolean;
+  hasNextPage: boolean;
 }
 
 export interface RescheduleAppointmentDto {

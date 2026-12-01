@@ -114,6 +114,29 @@ export interface AccessPermissionDto {
   isActive: boolean;
 }
 
+export interface GrantAccessPermissionRequest {
+  doctorId?: number | null;
+  clinicId?: number | null;
+  accessType: number;
+  expiresAt?: string | null;
+}
+
+export interface AccessPermissionApiDto {
+  accessPermissionId: number;
+  patientId: number;
+  patientName: string;
+  unifiedPatientId: string;
+  doctorId?: number | null;
+  doctorName?: string | null;
+  doctorSpecialty?: string | null;
+  clinicId?: number | null;
+  clinicName?: string | null;
+  accessType: number;
+  grantedAt: string;
+  expiresAt?: string | null;
+  status: number;
+}
+
 export interface GrantConsentDto {
   patientId: string;
   doctorId?: string | null;

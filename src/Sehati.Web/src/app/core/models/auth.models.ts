@@ -8,6 +8,7 @@ export enum UserRole {
 
 export interface UserDto {
   userId?: number;
+  patientId?: number | null;
   id: string; // GUID string representation
   nationalId?: string | null;
   fullName: string;

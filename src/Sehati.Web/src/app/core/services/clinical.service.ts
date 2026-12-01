@@ -1,12 +1,13 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable } from 'rxjs';
+import { Observable, map } from 'rxjs';
 import {
   AccessPermissionDto,
+  AccessPermissionApiDto,
+  GrantAccessPermissionRequest,
   AuditLogDto,
   CreatePrescriptionDto,
   CreateVisitDto,
-  GrantConsentDto,
   NotificationDto,
   PrescriptionDto,
   VisitDto
@@ -55,15 +56,43 @@ export class ClinicalService {
 
   // Dynamic Consent Engine
   getConsentPermissions(patientId: string): Observable<AccessPermissionDto[]> {
-    return this.http.get<AccessPermissionDto[]>(`/api/v1/consent/patient/${patientId}`);
+    return this.http.get<AccessPermissionApiDto[]>(`/api/v1/consent/patient/${patientId}`).pipe(
+      map((permissions) => permissions.map((permission) => ({
+        id: String(permission.accessPermissionId),
+        patientId: String(permission.patientId),
+        patientName: permission.patientName,
+        doctorId: permission.doctorId == null ? null : String(permission.doctorId),
+        doctorName: permission.doctorName,
+        clinicId: permission.clinicId == null ? null : String(permission.clinicId),
+        clinicName: permission.clinicName,
+        scope: permission.accessType === 2 ? 'ViewAndAddRecords' : 'ViewOnly',
+        grantedAt: permission.grantedAt,
+        expiresAt: permission.expiresAt,
+        isRevoked: permission.status === 3,
+        isActive: permission.status === 1 && (!permission.expiresAt || new Date(permission.expiresAt).getTime() > Date.now())
+      }))));
   }
 
-  grantConsent(dto: GrantConsentDto): Observable<AccessPermissionDto> {
-    return this.http.post<AccessPermissionDto>('/api/v1/consent/grant', dto);
+  grantConsent(patientId: string, dto: GrantAccessPermissionRequest): Observable<AccessPermissionDto> {
+    return this.http.post<AccessPermissionApiDto>(`/api/v1/consent/patient/${patientId}`, dto).pipe(
+      map((permission) => ({
+        id: String(permission.accessPermissionId),
+        patientId: String(permission.patientId),
+        patientName: permission.patientName,
+        doctorId: permission.doctorId == null ? null : String(permission.doctorId),
+        doctorName: permission.doctorName,
+        clinicId: permission.clinicId == null ? null : String(permission.clinicId),
+        clinicName: permission.clinicName,
+        scope: permission.accessType === 2 ? 'ViewAndAddRecords' : 'ViewOnly',
+        grantedAt: permission.grantedAt,
+        expiresAt: permission.expiresAt,
+        isRevoked: permission.status === 3,
+        isActive: permission.status === 1 && (!permission.expiresAt || new Date(permission.expiresAt).getTime() > Date.now())
+      })));
   }
 
-  revokeConsent(permissionId: string): Observable<void> {
-    return this.http.post<void>(`/api/v1/consent/revoke/${permissionId}`, {});
+  revokeConsent(patientId: string, permissionId: string): Observable<void> {
+    return this.http.post<void>(`/api/v1/consent/patient/${patientId}/revoke/${permissionId}`, {});
   }
 
   verifyConsent(patientId: string, doctorId?: string, clinicId?: string): Observable<{ hasActiveConsent: boolean }> {

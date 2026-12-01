@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
 using Sehati.Application.Common.Interfaces;
 using Sehati.Application.Common.Models;
 using Sehati.Application.DTOs.Appointments;
@@ -33,6 +34,13 @@ public class AppointmentsController : ControllerBase
         [FromQuery] int pageSize = 10,
         CancellationToken cancellationToken = default)
     {
+        if (User.IsInRole("Patient"))
+        {
+            if (!TryGetPatientId(out var currentPatientId)) return Forbid();
+            if (patientId.HasValue && patientId.Value != currentPatientId) return Forbid();
+            patientId = currentPatientId;
+        }
+
         var result = await _appointmentService.GetAppointmentsAsync(clinicId, doctorId, patientId, date, page, pageSize, cancellationToken);
         return Ok(result);
     }
@@ -47,6 +55,7 @@ public class AppointmentsController : ControllerBase
     public async Task<IActionResult> GetAppointmentById(int id, CancellationToken cancellationToken)
     {
         var result = await _appointmentService.GetAppointmentByIdAsync(id, cancellationToken);
+        if (User.IsInRole("Patient") && (!TryGetPatientId(out var patientId) || result.PatientId != patientId)) return NotFound();
         return Ok(result);
     }
 
@@ -61,6 +70,7 @@ public class AppointmentsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> CreateAppointment([FromBody] CreateAppointmentDto dto, CancellationToken cancellationToken)
     {
+        if (User.IsInRole("Patient") && (!TryGetPatientId(out var patientId) || dto.PatientId != patientId)) return Forbid();
         var result = await _appointmentService.CreateAppointmentAsync(dto, cancellationToken);
         return CreatedAtAction(nameof(GetAppointmentById), new { id = result.AppointmentId }, result);
     }
@@ -69,12 +79,19 @@ public class AppointmentsController : ControllerBase
     /// Updates an appointment's status (e.g. Confirmed, Completed, Cancelled, NoShow).
     /// </summary>
     [HttpPatch("{id:int}/status")]
-    [Authorize(Roles = "Doctor,Receptionist,ClinicAdmin,SystemAdmin")]
+    [Authorize(Roles = "Patient,Doctor,Receptionist,ClinicAdmin,SystemAdmin")]
     [ProducesResponseType(typeof(AppointmentDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateAppointmentStatus(int id, [FromBody] UpdateAppointmentStatusDto dto, CancellationToken cancellationToken)
     {
+        if (User.IsInRole("Patient"))
+        {
+            var appointment = await _appointmentService.GetAppointmentByIdAsync(id, cancellationToken);
+            if (!TryGetPatientId(out var patientId) || appointment.PatientId != patientId) return NotFound();
+            if (dto.Status != Sehati.Domain.Enums.AppointmentStatus.Cancelled) return Forbid();
+        }
+
         var result = await _appointmentService.UpdateAppointmentStatusAsync(id, dto, cancellationToken);
         return Ok(result);
     }
@@ -90,6 +107,12 @@ public class AppointmentsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status409Conflict)]
     public async Task<IActionResult> RescheduleAppointment(int id, [FromBody] RescheduleAppointmentDto dto, CancellationToken cancellationToken)
     {
+        if (User.IsInRole("Patient"))
+        {
+            var appointment = await _appointmentService.GetAppointmentByIdAsync(id, cancellationToken);
+            if (!TryGetPatientId(out var patientId) || appointment.PatientId != patientId) return NotFound();
+        }
+
         var result = await _appointmentService.RescheduleAppointmentAsync(id, dto, cancellationToken);
         return Ok(result);
     }
@@ -158,6 +181,11 @@ public class AppointmentsController : ControllerBase
     {
         var result = await _appointmentService.UpdateFollowUpStatusAsync(id, dto, cancellationToken);
         return Ok(result);
+    }
+
+    private bool TryGetPatientId(out int patientId)
+    {
+        return int.TryParse(User.FindFirstValue("patient_id"), out patientId);
     }
 }
 

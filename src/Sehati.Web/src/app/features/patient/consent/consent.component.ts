@@ -4,7 +4,9 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { ClinicalService } from '../../../core/services/clinical.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { LanguageService } from '../../../core/services/language.service';
+import { ClinicService } from '../../../core/services/clinic.service';
 import { AccessPermissionDto, ConsentScope } from '../../../core/models/clinical.models';
+import { DoctorDto, ClinicDto } from '../../../core/models/clinic.models';
 
 @Component({
   selector: 'app-consent',
@@ -27,6 +29,13 @@ import { AccessPermissionDto, ConsentScope } from '../../../core/models/clinical
           <span>{{ langService.isRtl() ? 'منح إذن جديد' : 'Grant New Permission' }}</span>
         </button>
       </header>
+
+      @if (errorMessage()) {
+        <div class="medic-alert alert-error" role="alert">{{ errorMessage() }}</div>
+      }
+      @if (successMessage()) {
+        <div class="medic-alert alert-success" role="status">{{ successMessage() }}</div>
+      }
 
       <!-- Permissions List Grid -->
       <div class="permissions-grid">
@@ -87,12 +96,16 @@ import { AccessPermissionDto, ConsentScope } from '../../../core/models/clinical
             </div>
             <form [formGroup]="grantForm" (ngSubmit)="onGrantSubmit()">
               <div class="medic-form-group">
-                <label class="medic-label">{{ langService.isRtl() ? 'اسم الطبيب المعالج' : 'Doctor Name' }}</label>
-                <input class="medic-input" formControlName="doctorName" placeholder="e.g. Dr. Tarek Mostafa" />
-              </div>
-              <div class="medic-form-group">
-                <label class="medic-label">{{ langService.isRtl() ? 'العيادة / المستشفى' : 'Clinic / Hospital' }}</label>
-                <input class="medic-input" formControlName="clinicName" placeholder="e.g. Sehati Specialized Heart Clinic" />
+                <label class="medic-label">{{ langService.isRtl() ? 'الطبيب أو العيادة' : 'Doctor or Clinic' }} <span class="req">*</span></label>
+                <select class="medic-select" formControlName="provider">
+                  <option value="">{{ langService.isRtl() ? 'اختر مقدم الرعاية' : 'Select a provider' }}</option>
+                  @for (doctor of doctors(); track doctor.id) {
+                    <option [value]="'doctor:' + doctor.id">{{ doctor.fullName }} — {{ doctor.specialty }}</option>
+                  }
+                  @for (clinic of clinics(); track clinic.id) {
+                    <option [value]="'clinic:' + clinic.id">{{ clinic.name }}</option>
+                  }
+                </select>
               </div>
               <div class="medic-form-group">
                 <label class="medic-label">{{ langService.isRtl() ? 'مستوى الصلاحية' : 'Permission Scope' }} <span class="req">*</span></label>
@@ -104,18 +117,18 @@ import { AccessPermissionDto, ConsentScope } from '../../../core/models/clinical
               <div class="medic-form-group">
                 <label class="medic-label">{{ langService.isRtl() ? 'مدة الصلاحية' : 'Access Expiration' }} <span class="req">*</span></label>
                 <select class="medic-select" formControlName="expiryDays">
-                  <option [value]="1">{{ langService.isRtl() ? '24 ساعة (كشف عاجل)' : '24 Hours (Urgent Visit)' }}</option>
-                  <option [value]="7">{{ langService.isRtl() ? 'أسبوع واحد (متابعة واستشارة)' : '1 Week (Standard Review)' }}</option>
-                  <option [value]="30">{{ langService.isRtl() ? 'شهر واحد' : '30 Days' }}</option>
-                  <option [value]="null">{{ langService.isRtl() ? 'دائم حتى الإلغاء اليدوي' : 'Indefinite (Until manually revoked)' }}</option>
+                  <option [ngValue]="1">{{ langService.isRtl() ? '24 ساعة (كشف عاجل)' : '24 Hours (Urgent Visit)' }}</option>
+                  <option [ngValue]="7">{{ langService.isRtl() ? 'أسبوع واحد (متابعة واستشارة)' : '1 Week (Standard Review)' }}</option>
+                  <option [ngValue]="30">{{ langService.isRtl() ? 'شهر واحد' : '30 Days' }}</option>
+                  <option [ngValue]="null">{{ langService.isRtl() ? 'دائم حتى الإلغاء اليدوي' : 'Indefinite (Until manually revoked)' }}</option>
                 </select>
               </div>
               <div class="modal-actions">
                 <button type="button" class="medic-btn btn-outline" (click)="closeGrantModal()">
                   {{ langService.isRtl() ? 'إلغاء' : 'Cancel' }}
                 </button>
-                <button type="submit" class="medic-btn btn-primary" [disabled]="grantForm.invalid">
-                  {{ langService.isRtl() ? 'تأكيد ومنح الصلاحية' : 'Authorize Access' }}
+                <button type="submit" class="medic-btn btn-primary" [disabled]="grantForm.invalid || saving() || doctors().length + clinics().length === 0">
+                  {{ saving() ? (langService.isRtl() ? 'جارٍ الحفظ…' : 'Saving…') : (langService.isRtl() ? 'تأكيد ومنح الصلاحية' : 'Authorize Access') }}
                 </button>
               </div>
             </form>
@@ -307,17 +320,22 @@ import { AccessPermissionDto, ConsentScope } from '../../../core/models/clinical
 })
 export class ConsentComponent implements OnInit {
   private clinicalService = inject(ClinicalService);
+  private clinicService = inject(ClinicService);
   private authService = inject(AuthService);
   public langService = inject(LanguageService);
   private fb = inject(FormBuilder);
 
   public user = this.authService.currentUser;
   public permissions = signal<AccessPermissionDto[]>([]);
+  public doctors = signal<DoctorDto[]>([]);
+  public clinics = signal<ClinicDto[]>([]);
   public showGrantModal = false;
+  public saving = signal(false);
+  public errorMessage = signal('');
+  public successMessage = signal('');
 
   public grantForm = this.fb.group({
-    doctorName: ['Dr. Mahmoud Hassan'],
-    clinicName: ['Cairo Medical Center'],
+    provider: ['', Validators.required],
     scope: ['ViewAndAddRecords' as ConsentScope, Validators.required],
     expiryDays: [7]
   });
@@ -327,43 +345,29 @@ export class ConsentComponent implements OnInit {
   }
 
   loadPermissions(): void {
-    const patientId = String(this.user()?.id || this.user()?.userId || 'demo-patient');
-    this.clinicalService.getConsentPermissions(patientId).subscribe({
+    const patientId = this.user()?.patientId;
+    if (!patientId) {
+      this.errorMessage.set(this.langService.isRtl() ? 'تعذر تحديد ملف المريض. سجل الدخول مرة أخرى.' : 'Unable to identify the patient record. Please sign in again.');
+      return;
+    }
+    this.clinicalService.getConsentPermissions(String(patientId)).subscribe({
       next: (res) => this.permissions.set(res),
-      error: () => {
-        // Fallback demo permissions
-        this.permissions.set([
-          {
-            id: 'perm-1',
-            patientId: patientId,
-            patientName: this.user()?.fullName || 'Patient',
-            doctorId: 'doc-1',
-            doctorName: 'Dr. Sarah Ahmed',
-            clinicName: 'Sehati Specialized Clinic',
-            scope: 'ViewAndAddRecords',
-            grantedAt: '2026-11-01T10:00:00Z',
-            expiresAt: '2026-11-08T10:00:00Z',
-            isRevoked: false,
-            isActive: true
-          },
-          {
-            id: 'perm-2',
-            patientId: patientId,
-            patientName: this.user()?.fullName || 'Patient',
-            clinicId: 'clinic-1',
-            clinicName: 'Nile Diagnostics Center',
-            scope: 'ViewOnly',
-            grantedAt: '2026-10-25T14:30:00Z',
-            expiresAt: '2026-11-25T14:30:00Z',
-            isRevoked: false,
-            isActive: true
-          }
-        ]);
-      }
+      error: () => this.errorMessage.set(this.langService.isRtl() ? 'تعذر تحميل الأذونات من الخادم.' : 'Could not load permissions from the server.')
     });
   }
 
   openGrantModal(): void {
+    this.errorMessage.set('');
+    this.successMessage.set('');
+    this.grantForm.reset({ provider: '', scope: 'ViewAndAddRecords', expiryDays: 7 });
+    this.clinicService.getDoctors().subscribe({
+      next: (doctors) => this.doctors.set(doctors),
+      error: () => this.errorMessage.set(this.langService.isRtl() ? 'تعذر تحميل قائمة الأطباء.' : 'Could not load doctors.')
+    });
+    this.clinicService.getClinics(1, 100).subscribe({
+      next: (response) => this.clinics.set(response.items.filter((clinic) => clinic.isActive)),
+      error: () => this.errorMessage.set(this.langService.isRtl() ? 'تعذر تحميل قائمة العيادات.' : 'Could not load clinics.')
+    });
     this.showGrantModal = true;
   }
 
@@ -373,29 +377,50 @@ export class ConsentComponent implements OnInit {
 
   onGrantSubmit(): void {
     if (this.grantForm.invalid) return;
-
+    const patientId = this.user()?.patientId;
+    if (!patientId) return;
     const val = this.grantForm.value;
-    const newPerm: AccessPermissionDto = {
-      id: 'perm-' + Date.now(),
-      patientId: String(this.user()?.id || this.user()?.userId || 'demo-p1'),
-      patientName: this.user()?.fullName || 'Patient',
-      doctorName: val.doctorName || null,
-      clinicName: val.clinicName || null,
-      scope: val.scope!,
-      grantedAt: new Date().toISOString(),
-      expiresAt: val.expiryDays ? new Date(Date.now() + val.expiryDays * 86400000).toISOString() : null,
-      isRevoked: false,
-      isActive: true
+    const [providerType, providerId] = (val.provider || '').split(':');
+    const request = {
+      doctorId: providerType === 'doctor' ? Number(providerId) : null,
+      clinicId: providerType === 'clinic' ? Number(providerId) : null,
+      accessType: val.scope === 'ViewAndAddRecords' ? 2 : 1,
+      expiresAt: val.expiryDays ? new Date(Date.now() + Number(val.expiryDays) * 86400000).toISOString() : null
     };
-
-    this.permissions.update((list) => [newPerm, ...list]);
-    this.closeGrantModal();
+    this.saving.set(true);
+    this.errorMessage.set('');
+    this.clinicalService.grantConsent(String(patientId), request).subscribe({
+      next: (permission) => {
+        this.permissions.update((list) => [permission, ...list.filter((item) => item.id !== permission.id)]);
+        this.successMessage.set(this.langService.isRtl() ? 'تم حفظ الإذن بنجاح.' : 'Permission saved successfully.');
+        this.saving.set(false);
+        this.closeGrantModal();
+      },
+      error: () => {
+        this.errorMessage.set(this.langService.isRtl() ? 'فشل حفظ الإذن. تحقق من البيانات وحاول مرة أخرى.' : 'Could not save permission. Check the selected provider and try again.');
+        this.saving.set(false);
+      }
+    });
   }
 
   revokePermission(permissionId: string): void {
-    this.permissions.update((list) =>
-      list.map((p) => (p.id === permissionId ? { ...p, isRevoked: true, isActive: false } : p))
-    );
+    const patientId = this.user()?.patientId;
+    if (!patientId) return;
+    this.saving.set(true);
+    this.errorMessage.set('');
+    this.clinicalService.revokeConsent(String(patientId), permissionId).subscribe({
+      next: () => {
+        this.permissions.update((list) => list.map((permission) => permission.id === permissionId
+          ? { ...permission, isRevoked: true, isActive: false }
+          : permission));
+        this.successMessage.set(this.langService.isRtl() ? 'تم إلغاء الإذن.' : 'Permission revoked successfully.');
+        this.saving.set(false);
+      },
+      error: () => {
+        this.errorMessage.set(this.langService.isRtl() ? 'تعذر إلغاء الإذن. حاول مرة أخرى.' : 'Could not revoke permission. Please try again.');
+        this.saving.set(false);
+      }
+    });
   }
 }
 

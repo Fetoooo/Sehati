@@ -27,6 +27,11 @@ public class AppointmentsControllerTests : IClassFixture<CustomWebApplicationFac
 
     private async Task<string> GetUserTokenAsync(string roleName)
     {
+        return (await RegisterUserAsync(roleName)).AccessToken;
+    }
+
+    private async Task<TokenResponseDto> RegisterUserAsync(string roleName)
+    {
         var registerDto = new RegisterDto
         {
             Email = $"{roleName.ToLower()}_{Guid.NewGuid():N}@sehati.com",
@@ -41,8 +46,7 @@ public class AppointmentsControllerTests : IClassFixture<CustomWebApplicationFac
         var response = await _client.PostAsJsonAsync("/api/v1/auth/register", registerDto);
         response.EnsureSuccessStatusCode();
 
-        var tokens = await response.Content.ReadFromJsonAsync<TokenResponseDto>(JsonOptions);
-        return tokens!.AccessToken;
+        return (await response.Content.ReadFromJsonAsync<TokenResponseDto>(JsonOptions))!;
     }
 
     private static HttpRequestMessage CreateAuthorizedRequest(HttpMethod method, string url, string token, object? body = null)
@@ -137,6 +141,49 @@ public class AppointmentsControllerTests : IClassFixture<CustomWebApplicationFac
         created.DoctorId.Should().Be(doctorId);
         created.PatientId.Should().Be(patientId);
         created.Status.Should().Be(AppointmentStatus.Pending);
+    }
+
+    [Fact]
+    public async Task Patient_CanBookAndListOwnAppointments_ButCannotUseAnotherPatientsId()
+    {
+        var (clinicId, doctorId, anotherPatientId, _) = await SetupDependenciesAsync();
+        var patientTokens = await RegisterUserAsync("Patient");
+        var patientId = patientTokens.User.PatientId;
+        patientId.Should().NotBeNull();
+        var date = DateOnly.FromDateTime(DateTime.UtcNow.AddDays(5));
+        var ownBooking = new CreateAppointmentDto
+        {
+            PatientId = patientId!.Value,
+            DoctorId = doctorId,
+            ClinicId = clinicId,
+            AppointmentDate = date,
+            StartTime = new TimeOnly(11, 0),
+            EndTime = new TimeOnly(11, 30),
+            Notes = "Patient self-service booking"
+        };
+
+        var created = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/appointments", patientTokens.AccessToken, ownBooking));
+        created.StatusCode.Should().Be(HttpStatusCode.Created);
+
+        var list = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/appointments?patientId={patientId.Value}", patientTokens.AccessToken));
+        list.StatusCode.Should().Be(HttpStatusCode.OK);
+        var page = await list.Content.ReadFromJsonAsync<PaginatedList<AppointmentDto>>(JsonOptions);
+        page!.Items.Should().ContainSingle(item => item.PatientId == patientId.Value);
+
+        var someoneElsesBooking = new CreateAppointmentDto
+        {
+            PatientId = anotherPatientId,
+            DoctorId = doctorId,
+            ClinicId = clinicId,
+            AppointmentDate = date.AddDays(1),
+            StartTime = new TimeOnly(11, 0),
+            EndTime = new TimeOnly(11, 30)
+        };
+        var forbiddenBooking = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/appointments", patientTokens.AccessToken, someoneElsesBooking));
+        forbiddenBooking.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        var forbiddenList = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/appointments?patientId={anotherPatientId}", patientTokens.AccessToken));
+        forbiddenList.StatusCode.Should().Be(HttpStatusCode.Forbidden);
     }
 
     [Fact]
