@@ -243,8 +243,8 @@ For each endpoint, verify:
 ### E2E browser coverage
 
 - Playwright is configured locally and in CI for authentication journeys and frontend consent/appointment UI flows.
-- Consent grant/revoke and appointment booking currently update frontend state only. Their browser checks use mocked API fixtures and do not prove server persistence or end-to-end clinical workflows.
-- Extend coverage after the frontend actions are wired to backend endpoints; then verify successful persistence and API error handling for each flow.
+- Consent grant/revoke and appointment booking call the corresponding backend endpoints. Browser checks use mocked API fixtures and verify request outcomes/error states; backend integration tests verify patient-owned appointment persistence and access control.
+- Add API integration coverage for consent persistence and appointment cancellation, and run browser checks against a composed real API/database test environment when available.
 
 ---
 
@@ -333,7 +333,7 @@ public async Task GetPatient_AsDifferentPatient_Returns403()
 
 ### Current verification status
 
-GitHub Actions CI run #15 passed both backend and frontend jobs for commit `94a7dc2` on `main` on December 1, 2026. Current local validation passes 173 backend tests, 37 Angular unit tests, and 6 Playwright browser checks. The frontend CI job runs Angular unit tests, Playwright browser checks, and the production build. The two consent and appointment checks use mocked API responses and cover UI state only; backend persistence and full clinical browser journeys remain unverified. Backend coverage uses the repository's `coverlet.runsettings`, which excludes generated EF Core migration and designer files. API integration tests use `WebApplicationFactory` and EF Core InMemory; production SQL Server migration behavior must be reviewed and validated separately. Production-scale load tests remain pending.
+GitHub Actions CI run #18 passed both backend and frontend jobs for commit `3dc5ff9` on `main` on December 1, 2026. Latest local validation passes 174 backend tests, 37 Angular unit tests, and 8 Playwright browser checks; the Angular production build also succeeds. Browser checks use mocked API responses to verify UI requests and error states. Backend integration tests use `WebApplicationFactory` and EF Core InMemory to verify patient-owned appointment persistence and access control. Production SQL Server migration behavior must be reviewed and validated separately, and production-scale load tests remain pending.
 
 ## 12. Test Execution Commands
 

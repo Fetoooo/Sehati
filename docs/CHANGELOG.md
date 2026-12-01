@@ -9,14 +9,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
-- Playwright UI-flow checks for reviewing, granting, and revoking patient consent, and booking an appointment; API responses are mocked because these frontend actions are currently local-only.
+- Patient appointment API integration: consent grants/revocations and appointment booking now send the backend's actual routes and DTOs; appointment listing, doctor/clinic choices, and enum values are normalized to the API contracts.
+- Patient identity is included in the authenticated user profile/token, and appointment endpoints restrict patients to their own bookings; patient status changes are limited to cancellation.
+- Playwright browser checks cover consent and appointment success/error states, plus backend integration coverage for patient-owned booking and listing.
 
 ### Fixed
 - Integration tests replace SQL Server registration with EF Core InMemory so CI does not require a SQL Server service.
 - Consent endpoints now enforce patient and doctor record ownership, preventing patients from viewing, granting, or revoking another patient's permissions.
 
 ### Validation
-- December 1, 2026: .NET 10 backend suite passes 173/173 tests; Angular unit tests pass 37/37; Playwright browser tests pass 6/6; `npm audit` reports no vulnerabilities. GitHub Actions CI run #15 passes backend and frontend jobs, including the original Playwright checks, for commit `94a7dc2` on `main`.
+- December 1, 2026: .NET 10 backend suite passes 174/174 tests; Angular unit tests pass 37/37; Playwright browser tests pass 8/8; Angular production build succeeds. GitHub Actions CI run #18 passes both backend and frontend jobs for commit `3dc5ff9` on `main`.
 
 ### Added
 - Playwright browser tests for patient login, protected-route return, invalid credentials, and password visibility; CI now installs Chromium and runs these checks.

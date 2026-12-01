@@ -166,7 +166,7 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 - [x] Upgraded solution, packages, CI, and API container to .NET 10 LTS
 - [x] .NET 10 Release build succeeds with 0 warnings after pointing NuGet package and HTTP caches to the writable workspace
 - [x] NuGet vulnerability metadata restored successfully; NU1900 is resolved
-- [x] Backend test suite passes on .NET 10 (173/173 in the latest local run)
+- [x] Backend test suite passes on .NET 10 (174/174 in the latest local run)
 - [ ] Production database provisioned and migration executed by operator
 - [x] Build both Docker images; Compose smoke check returns API health and frontend HTTP 200, and temporary containers are removed afterward
 - [x] Run backend test suite and complete vulnerability metadata review on .NET 10
@@ -176,7 +176,9 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 - [x] Prepared project handover presentation
 - [x] Broader dead-code/refactoring review completed (removed unused `JwtBearer` references from Domain/Application, wired `roleGuard` + lazy-loaded feature routes in `app.routes.ts`, aligned dev proxy port, and fixed `AuthService`/`PatientService`/`AppointmentService` API contract mismatches)
 - [x] Final backend, container, Compose, and Azure template validation completed
-- [x] Re-run local validation against this checkout: 173/173 backend, 37/37 frontend unit, and 6/6 browser E2E tests pass; consent and appointment UI flows use mocked API responses and do not verify persistence. Prior Release/production builds and EF Core migrations on local SQL Express passed (`docker`/`az` CLIs remain absent locally; production checks skipped)
+- [x] Connect patient consent and appointment screens to matching API routes and payloads; load real doctor/clinic choices and show server errors without optimistic fake data
+- [x] Secure patient appointment list, details, create, reschedule, and status routes against cross-patient access; include patient ID in auth user profiles/tokens
+- [x] Verify patient-owned appointment create/list and cross-patient denial in backend integration tests; latest local run passes 174/174 backend, 37/37 frontend unit, and 8/8 browser tests, with Angular production build passing
 - [x] Harden Consent API ownership: patients can manage only their own permissions, and doctors can view only permissions linked to their accounts; GitHub Actions CI run #14 passed both jobs for `d4925d4`
 - [x] Add Playwright checks for login, protected-route return, invalid credentials, password visibility, consent review/grant/revoke, and appointment booking; CI is configured to run them (the two clinical UI checks added after CI run #15 still need a CI run)
 - [ ] Production Azure deployment and smoke check (subscription access and approved settings required)
@@ -207,12 +209,12 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 | Metric | Value |
 |--------|-------|
 | **Latest Successful Build** | .NET 10 Release solution build succeeded (0 warnings, 0 errors); Angular 22 production build succeeded (0 errors, initial bundle 454.26 kB) |
-| **Latest Recorded Test Run** | 173/173 backend, 37/37 frontend unit, and 6/6 browser E2E tests passed locally; GitHub Actions CI run #15 passed both jobs before the two latest browser checks |
-| **Backend Test Count** | 173 (latest local run on .NET 10) |
+| **Latest Recorded Test Run** | 174/174 backend, 37/37 frontend unit, and 8/8 browser E2E tests passed locally; Angular production build passed; GitHub Actions CI run #18 passed |
+| **Backend Test Count** | 174 (latest local run on .NET 10) |
 | **Frontend Test Count** | 37 unit tests (latest run on Angular 22) |
-| **Browser E2E Test Count** | 6 Playwright checks (latest local run; two clinical UI flows use API fixtures and do not test persistence) |
+| **Browser E2E Test Count** | 8 Playwright checks (API fixture based; backend integration tests separately cover persisted appointment behavior) |
 | **Container Validation** | API and web images build; smoke test returns `Healthy` and HTTP 200 |
-| **Last CI-Verified GitHub Commit** | `94a7dc2` — `docs: refresh project status and verification` (on `main`; CI run #15 passed) |
+| **Last CI-Verified GitHub Commit** | `3dc5ff9` — `feat(clinical): persist patient consent and appointments` (on `main`; CI run #18 passed) |
 | **GitHub Branch** | `main` |
 
 ### External actions needed to close Phase 11
