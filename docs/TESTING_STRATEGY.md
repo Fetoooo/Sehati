@@ -240,10 +240,11 @@ For each endpoint, verify:
 | **Emergency Access** | Scan QR / Enter Unified ID → View Emergency Profile |
 | **Appointment Flow** | Receptionist Books → Patient Sees Appointment → Doctor Completes Visit |
 
-### E2E Testing Tools (planned; not currently in CI)
+### E2E browser coverage
 
-- **Cypress** or **Playwright** are candidates for browser-based E2E tests; neither is currently configured
-- Focus on the 5 critical journeys above
+- Playwright is configured locally and in CI for authentication journeys and frontend consent/appointment UI flows.
+- Consent grant/revoke and appointment booking currently update frontend state only. Their browser checks use mocked API fixtures and do not prove server persistence or end-to-end clinical workflows.
+- Extend coverage after the frontend actions are wired to backend endpoints; then verify successful persistence and API error handling for each flow.
 
 ---
 
@@ -332,7 +333,7 @@ public async Task GetPatient_AsDifferentPatient_Returns403()
 
 ### Current verification status
 
-GitHub Actions CI run #15 passed both backend and frontend jobs for commit `94a7dc2` on `main` on December 1, 2026. Current local validation passes 173 backend tests, 37 Angular unit tests, and 4 Playwright browser checks. The frontend CI job runs Angular unit tests, Playwright browser checks, and the production build. Backend coverage uses the repository's `coverlet.runsettings`, which excludes generated EF Core migration and designer files. API integration tests use `WebApplicationFactory` and EF Core InMemory; production SQL Server migration behavior must be reviewed and validated separately. The implemented browser checks cover authentication flows; full clinical browser journeys and production-scale load tests remain pending.
+GitHub Actions CI run #15 passed both backend and frontend jobs for commit `94a7dc2` on `main` on December 1, 2026. Current local validation passes 173 backend tests, 37 Angular unit tests, and 6 Playwright browser checks. The frontend CI job runs Angular unit tests, Playwright browser checks, and the production build. The two consent and appointment checks use mocked API responses and cover UI state only; backend persistence and full clinical browser journeys remain unverified. Backend coverage uses the repository's `coverlet.runsettings`, which excludes generated EF Core migration and designer files. API integration tests use `WebApplicationFactory` and EF Core InMemory; production SQL Server migration behavior must be reviewed and validated separately. Production-scale load tests remain pending.
 
 ## 12. Test Execution Commands
 
