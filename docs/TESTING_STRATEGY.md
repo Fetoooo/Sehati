@@ -332,7 +332,7 @@ public async Task GetPatient_AsDifferentPatient_Returns403()
 
 ### Current verification status
 
-GitHub Actions CI run #14 passed both backend and frontend jobs for commit `d4925d4` on `main` on December 1, 2026. Current local validation passes 173 backend tests, 37 Angular unit tests, and 4 Playwright browser checks. The frontend CI job now runs Angular unit tests, Playwright browser checks, and the production build. Backend coverage uses the repository's `coverlet.runsettings`, which excludes generated EF Core migration and designer files. API integration tests use `WebApplicationFactory` and EF Core InMemory; production SQL Server migration behavior must be reviewed and validated separately. The implemented browser checks cover authentication flows; full clinical browser journeys and production-scale load tests remain pending.
+GitHub Actions CI run #15 passed both backend and frontend jobs for commit `94a7dc2` on `main` on December 1, 2026. Current local validation passes 173 backend tests, 37 Angular unit tests, and 4 Playwright browser checks. The frontend CI job runs Angular unit tests, Playwright browser checks, and the production build. Backend coverage uses the repository's `coverlet.runsettings`, which excludes generated EF Core migration and designer files. API integration tests use `WebApplicationFactory` and EF Core InMemory; production SQL Server migration behavior must be reviewed and validated separately. The implemented browser checks cover authentication flows; full clinical browser journeys and production-scale load tests remain pending.
 
 ## 12. Test Execution Commands
 

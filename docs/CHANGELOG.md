@@ -13,7 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Consent endpoints now enforce patient and doctor record ownership, preventing patients from viewing, granting, or revoking another patient's permissions.
 
 ### Validation
-- December 1, 2026: .NET 10 backend suite passes 173/173 tests; Angular unit tests pass 37/37; Playwright browser tests pass 4/4; `npm audit` reports no vulnerabilities. GitHub Actions CI run #14 passes backend and frontend jobs for commit `d4925d4` on `main`.
+- December 1, 2026: .NET 10 backend suite passes 173/173 tests; Angular unit tests pass 37/37; Playwright browser tests pass 4/4; `npm audit` reports no vulnerabilities. GitHub Actions CI run #15 passes backend and frontend jobs, including the Playwright checks, for commit `94a7dc2` on `main`.
 
 ### Added
 - Playwright browser tests for patient login, protected-route return, invalid credentials, and password visibility; CI now installs Chromium and runs these checks.

@@ -178,7 +178,7 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 - [x] Final backend, container, Compose, and Azure template validation completed
 - [x] Re-run local validation against this checkout: 173/173 backend, 37/37 frontend unit, and 4/4 browser E2E tests pass; prior Release/production builds, EF Core migrations on local `.\SQLEXPRESS`, and local E2E flow pass (`docker`/`az` CLIs remain absent locally; production checks skipped)
 - [x] Harden Consent API ownership: patients can manage only their own permissions, and doctors can view only permissions linked to their accounts; GitHub Actions CI run #14 passed both jobs for `d4925d4`
-- [x] Add Playwright browser checks to CI for login, protected-route return, invalid credentials, and password visibility; fix role-based default login paths to existing routes
+- [x] Add Playwright browser checks to CI for login, protected-route return, invalid credentials, and password visibility; fix role-based default login paths to existing routes; CI run #15 passed on `main`
 - [ ] Production Azure deployment and smoke check (subscription access and approved settings required)
 - [ ] Production database provisioned, backed up, and migrated by database operator
 - [ ] Release version approved and tag created
@@ -207,12 +207,12 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 | Metric | Value |
 |--------|-------|
 | **Latest Successful Build** | .NET 10 Release solution build succeeded (0 warnings, 0 errors); Angular 22 production build succeeded (0 errors, initial bundle 454.26 kB) |
-| **Latest Recorded Test Run** | 173/173 backend, 37/37 frontend unit, and 4/4 browser E2E tests passed locally; GitHub Actions CI run #14 passed backend and frontend jobs for the prior consent-security commit |
+| **Latest Recorded Test Run** | 173/173 backend, 37/37 frontend unit, and 4/4 browser E2E tests passed locally; GitHub Actions CI run #15 passed both jobs |
 | **Backend Test Count** | 173 (latest local run on .NET 10) |
 | **Frontend Test Count** | 37 unit tests (latest run on Angular 22) |
 | **Browser E2E Test Count** | 4 Playwright checks (latest local run) |
 | **Container Validation** | API and web images build; smoke test returns `Healthy` and HTTP 200 |
-| **Last CI-Verified GitHub Commit** | `d4925d4` — `fix(consent): enforce record ownership` (merged into `main`; CI run #14 passed) |
+| **Last CI-Verified GitHub Commit** | `94a7dc2` — `docs: refresh project status and verification` (on `main`; CI run #15 passed) |
 | **GitHub Branch** | `main` |
 
 ### External actions needed to close Phase 11
