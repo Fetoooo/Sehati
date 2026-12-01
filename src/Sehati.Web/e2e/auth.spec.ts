@@ -99,3 +99,71 @@ test('password visibility control switches between hidden and visible text', asy
   await page.getByTitle('Hide password').click();
   await expect(password).toHaveAttribute('type', 'password');
 });
+
+test('patient can review permissions, grant access, and revoke it', async ({ page }) => {
+  const initialPermissions = [
+    {
+      id: 'permission-1',
+      patientId: '1',
+      patientName: 'E2E Patient',
+      doctorId: '17',
+      doctorName: 'Dr. Dina Hassan',
+      clinicName: 'Cairo Medical Center',
+      scope: 'ViewOnly',
+      grantedAt: '2026-11-01T10:00:00Z',
+      expiresAt: '2026-11-08T10:00:00Z',
+      isRevoked: false,
+      isActive: true
+    }
+  ];
+  await page.route('**/api/v1/consent/patient/1', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(initialPermissions) });
+  });
+  await mockLogin(page);
+  await page.goto('/consent');
+  await page.locator('#identifier').fill('patient@example.test');
+  await page.locator('#password').fill('ValidPassword123');
+  await page.locator('form.auth-form button[type="submit"]').click();
+
+  await expect(page).toHaveURL(/\/consent$/);
+  await expect(page.getByRole('heading', { name: 'Dr. Dina Hassan' })).toBeVisible();
+  await page.getByRole('button', { name: /Grant New Permission/ }).click();
+  await page.locator('input[formcontrolname="doctorName"]').fill('Dr. Samir Nabil');
+  await page.locator('input[formcontrolname="clinicName"]').fill('Nile Medical Center');
+  await page.locator('select[formcontrolname="scope"]').selectOption('ViewOnly');
+  await page.getByRole('button', { name: /Authorize Access/ }).click();
+
+  const newPermission = page.locator('.permission-card').filter({ hasText: 'Dr. Samir Nabil' });
+  await expect(newPermission).toBeVisible();
+  await expect(newPermission.getByText('Active')).toBeVisible();
+  await newPermission.getByRole('button', { name: /Revoke Access/ }).click();
+
+  await expect(newPermission.getByText('Revoked')).toBeVisible();
+  await expect(newPermission.getByRole('button', { name: /Revoke Access/ })).toHaveCount(0);
+});
+
+test('patient can book an appointment and see it in the appointment list', async ({ page }) => {
+  await page.route('**/api/v1/appointments', async (route) => {
+    await route.fulfill({ status: 200, contentType: 'application/json', body: '[]' });
+  });
+  await mockLogin(page);
+  await page.goto('/appointments');
+  await page.locator('#identifier').fill('patient@example.test');
+  await page.locator('#password').fill('ValidPassword123');
+  await page.locator('form.auth-form button[type="submit"]').click();
+
+  await expect(page).toHaveURL(/\/appointments$/);
+  await expect(page.locator('.appointment-card')).toHaveCount(0);
+  await page.getByRole('button', { name: /Book New Appointment/ }).click();
+  await page.locator('select[formcontrolname="doctorId"]').selectOption('doc-2');
+  await page.locator('select[formcontrolname="clinicId"]').selectOption('2');
+  const appointmentDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 16);
+  await page.locator('input[formcontrolname="appointmentDateTime"]').fill(appointmentDate);
+  await page.locator('textarea[formcontrolname="notes"]').fill('Browser test appointment');
+  await page.getByRole('button', { name: /Confirm Booking/ }).click();
+
+  const appointment = page.locator('.appointment-card').filter({ hasText: 'Dr. Mohamed Khaled' });
+  await expect(appointment).toBeVisible();
+  await expect(appointment).toContainText('Nile Medical Center - Maadi');
+  await expect(appointment).toContainText('Confirmed');
+});
