@@ -22,6 +22,16 @@ public class ConsentService : IConsentService
         _grantValidator = grantValidator;
     }
 
+    public Task<bool> IsPatientOwnerAsync(int patientId, int userId, CancellationToken cancellationToken = default)
+    {
+        return _context.Patients.AnyAsync(p => p.PatientId == patientId && p.UserId == userId, cancellationToken);
+    }
+
+    public Task<bool> IsDoctorOwnerAsync(int doctorId, int userId, CancellationToken cancellationToken = default)
+    {
+        return _context.Doctors.AnyAsync(d => d.DoctorId == doctorId && d.UserId == userId, cancellationToken);
+    }
+
     public async Task<IEnumerable<AccessPermissionDto>> GetPatientPermissionsAsync(int patientId, CancellationToken cancellationToken = default)
     {
         var patientExists = await _context.Patients.AnyAsync(p => p.PatientId == patientId, cancellationToken);

@@ -25,6 +25,11 @@ public class ConsentControllerTests : IClassFixture<CustomWebApplicationFactory>
 
     private async Task<string> GetUserTokenAsync(string roleName)
     {
+        return (await RegisterUserAsync(roleName)).AccessToken;
+    }
+
+    private async Task<TokenResponseDto> RegisterUserAsync(string roleName)
+    {
         var registerDto = new RegisterDto
         {
             Email = $"{roleName.ToLower()}_{Guid.NewGuid():N}@sehati.com",
@@ -39,8 +44,20 @@ public class ConsentControllerTests : IClassFixture<CustomWebApplicationFactory>
         var response = await _client.PostAsJsonAsync("/api/v1/auth/register", registerDto);
         response.EnsureSuccessStatusCode();
 
-        var tokens = await response.Content.ReadFromJsonAsync<TokenResponseDto>(JsonOptions);
-        return tokens!.AccessToken;
+        return (await response.Content.ReadFromJsonAsync<TokenResponseDto>(JsonOptions))!;
+    }
+
+    private async Task<(string Token, PatientDto Patient)> RegisterPatientAsync()
+    {
+        var tokens = await RegisterUserAsync("Patient");
+        var request = CreateAuthorizedRequest(
+            HttpMethod.Get,
+            $"/api/v1/patients/unified/{tokens.User.UnifiedPatientId}",
+            tokens.AccessToken);
+        var response = await _client.SendAsync(request);
+        response.EnsureSuccessStatusCode();
+        var patient = await response.Content.ReadFromJsonAsync<PatientDto>(JsonOptions);
+        return (tokens.AccessToken, patient!);
     }
 
     private static HttpRequestMessage CreateAuthorizedRequest(HttpMethod method, string url, string token, object? body = null)
@@ -59,7 +76,7 @@ public class ConsentControllerTests : IClassFixture<CustomWebApplicationFactory>
     {
         // Arrange
         var adminToken = await GetUserTokenAsync("ClinicAdmin");
-        var patientToken = await GetUserTokenAsync("Patient");
+        var (patientToken, patient) = await RegisterPatientAsync();
         var uniqueSuffix = Guid.NewGuid().ToString("N")[..8];
 
         var docDto = new CreateDoctorDto
@@ -73,17 +90,6 @@ public class ConsentControllerTests : IClassFixture<CustomWebApplicationFactory>
         };
         var docRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/doctors", adminToken, docDto));
         var doctor = await docRes.Content.ReadFromJsonAsync<DoctorDto>(JsonOptions);
-
-        var patientDto = new CreatePatientDto
-        {
-            FullName = $"Patient Consent {uniqueSuffix}",
-            DateOfBirth = new DateOnly(1994, 2, 10),
-            Gender = Gender.Female,
-            Phone = "+2010" + Random.Shared.Next(10000000, 99999999),
-            Email = $"pat.consent_{uniqueSuffix}@sehati.com"
-        };
-        var patRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/patients", adminToken, patientDto));
-        var patient = await patRes.Content.ReadFromJsonAsync<PatientDto>(JsonOptions);
 
         // Act 1: Grant Access
         var grantDto = new GrantAccessPermissionDto
@@ -115,6 +121,66 @@ public class ConsentControllerTests : IClassFixture<CustomWebApplicationFactory>
         var checkResult = await checkRes.Content.ReadFromJsonAsync<AccessCheckResultDto>(JsonOptions);
         checkResult.Should().NotBeNull();
         checkResult!.HasAccess.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Patient_CanReadOwnPermissions_ButCannotReadAnotherPatientsPermissions()
+    {
+        var (ownerToken, owner) = await RegisterPatientAsync();
+        var (_, anotherPatient) = await RegisterPatientAsync();
+
+        var ownResponse = await _client.SendAsync(CreateAuthorizedRequest(
+            HttpMethod.Get, $"/api/v1/consent/patient/{owner.PatientId}", ownerToken));
+        var otherResponse = await _client.SendAsync(CreateAuthorizedRequest(
+            HttpMethod.Get, $"/api/v1/consent/patient/{anotherPatient.PatientId}", ownerToken));
+
+        ownResponse.StatusCode.Should().Be(HttpStatusCode.OK);
+        otherResponse.StatusCode.Should().Be(HttpStatusCode.NotFound);
+    }
+
+    [Fact]
+    public async Task Patient_CannotGrantOrRevokeAnotherPatientsPermission()
+    {
+        var (ownerToken, owner) = await RegisterPatientAsync();
+        var (anotherPatientToken, anotherPatient) = await RegisterPatientAsync();
+        var adminToken = await GetUserTokenAsync("ClinicAdmin");
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        var doctorResponse = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, "/api/v1/doctors", adminToken,
+            new CreateDoctorDto
+            {
+                FullName = $"Dr. Consent {suffix}",
+                Specialty = "Cardiology",
+                LicenseNumber = $"LIC-C-{suffix}",
+                Phone = "+2010" + Random.Shared.Next(10000000, 99999999),
+                Email = $"dr.consent_{suffix}@sehati.com",
+                Password = TestAuthHelper.CreateValidPassword()
+            }));
+        var doctor = await doctorResponse.Content.ReadFromJsonAsync<DoctorDto>(JsonOptions);
+        doctor.Should().NotBeNull();
+
+        var grantDto = new GrantAccessPermissionDto
+        {
+            DoctorId = doctor!.DoctorId,
+            AccessType = AccessType.ViewOnly,
+            ExpiresAt = DateTime.UtcNow.AddDays(30)
+        };
+        var ownerGrant = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post,
+            $"/api/v1/consent/patient/{anotherPatient.PatientId}", anotherPatientToken, grantDto));
+        var grantAsOtherPatient = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post,
+            $"/api/v1/consent/patient/{anotherPatient.PatientId}", ownerToken, grantDto));
+        ownerGrant.StatusCode.Should().Be(HttpStatusCode.OK);
+        grantAsOtherPatient.StatusCode.Should().Be(HttpStatusCode.NotFound);
+
+        var permission = await ownerGrant.Content.ReadFromJsonAsync<AccessPermissionDto>(JsonOptions);
+        var revokeAsOtherPatient = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post,
+            $"/api/v1/consent/patient/{anotherPatient.PatientId}/revoke/{permission!.AccessPermissionId}", ownerToken));
+        var ownerPermissions = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get,
+            $"/api/v1/consent/patient/{anotherPatient.PatientId}", anotherPatientToken));
+        var permissions = await ownerPermissions.Content.ReadFromJsonAsync<List<AccessPermissionDto>>(JsonOptions);
+
+        revokeAsOtherPatient.StatusCode.Should().Be(HttpStatusCode.NotFound);
+        permissions.Should().ContainSingle(p => p.AccessPermissionId == permission.AccessPermissionId && p.Status == AccessPermissionStatus.Active);
+        owner.PatientId.Should().NotBe(anotherPatient.PatientId);
     }
 }
 
