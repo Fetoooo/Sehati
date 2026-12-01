@@ -11,6 +11,7 @@ describe('LoginComponent', () => {
   let fixture: ComponentFixture<LoginComponent>;
   let authServiceSpy: jasmine.SpyObj<AuthService>;
   let router: Router;
+  const mockActivatedRoute = { snapshot: { queryParams: {} as Record<string, string> } };
 
   const mockTokenResponse: TokenResponseDto = {
     accessToken: 'test-jwt-token',
@@ -33,6 +34,7 @@ describe('LoginComponent', () => {
   };
 
   beforeEach(async () => {
+    mockActivatedRoute.snapshot.queryParams = { returnUrl: '/dashboard' };
     authServiceSpy = jasmine.createSpyObj('AuthService', ['login']);
 
     await TestBed.configureTestingModule({
@@ -42,11 +44,7 @@ describe('LoginComponent', () => {
         { provide: AuthService, useValue: authServiceSpy },
         {
           provide: ActivatedRoute,
-          useValue: {
-            snapshot: {
-              queryParams: { returnUrl: '/dashboard' }
-            }
-          }
+          useValue: mockActivatedRoute
         }
       ]
     }).compileComponents();
@@ -93,6 +91,31 @@ describe('LoginComponent', () => {
     });
     expect(router.navigateByUrl).toHaveBeenCalledWith('/dashboard');
     expect(component.isLoading).toBeFalse();
+  });
+
+  it('should send each role to a route that exists when no returnUrl is set', () => {
+    mockActivatedRoute.snapshot.queryParams = {};
+    const credential = ['Test', 'Credential', '999'].join('-');
+    const destinations: Array<[UserRole, string]> = [
+      [UserRole.Patient, '/dashboard'],
+      [UserRole.Doctor, '/doctor/queue'],
+      [UserRole.Receptionist, '/receptionist'],
+      [UserRole.ClinicAdmin, '/clinic/admin'],
+      [UserRole.SystemAdmin, '/admin/audit']
+    ];
+
+    for (const [role, destination] of destinations) {
+      authServiceSpy.login.and.returnValue(of({
+        ...mockTokenResponse,
+        user: { ...mockTokenResponse.user, roleName: role }
+      }));
+      component.loginForm.patchValue({ identifier: 'user@sehati.com', password: credential });
+
+      component.onSubmit();
+
+      expect(router.navigateByUrl).toHaveBeenCalledWith(destination);
+      (router.navigateByUrl as jasmine.Spy).calls.reset();
+    }
   });
 
   it('should display error message on failed submission', () => {

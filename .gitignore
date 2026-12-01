@@ -78,6 +78,8 @@ out/
 coverage/
 *.tsbuildinfo
 .eslintcache
+test-results/
+playwright-report/
 
 # ──────────────────────────────────────────────────────────────────
 # Testing

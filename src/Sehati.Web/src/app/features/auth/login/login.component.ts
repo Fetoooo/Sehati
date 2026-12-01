@@ -877,15 +877,17 @@ export class LoginComponent implements OnInit {
   private getDefaultDashboard(role: string): string {
     switch (role?.toLowerCase()) {
       case 'doctor':
-        return '/doctor';
+        return '/doctor/queue';
       case 'receptionist':
         return '/receptionist';
       case 'clinicadmin':
+        return '/clinic/admin';
+      case 'systemadmin':
       case 'admin':
-        return '/admin';
+        return '/admin/audit';
       case 'patient':
       default:
-        return '/patient';
+        return '/dashboard';
     }
   }
 }
