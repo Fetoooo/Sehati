@@ -178,9 +178,10 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 - [x] Final backend, container, Compose, and Azure template validation completed
 - [x] Connect patient consent and appointment screens to matching API routes and payloads; load real doctor/clinic choices and show server errors without optimistic fake data
 - [x] Secure patient appointment list, details, create, reschedule, and status routes against cross-patient access; include patient ID in auth user profiles/tokens
-- [x] Verify patient-owned appointment create/list and cross-patient denial in backend integration tests; latest local run passes 174/174 backend, 37/37 frontend unit, and 8/8 browser tests, with Angular production build passing
+- [x] Verify patient-owned appointment create/list and cross-patient denial in backend integration tests; latest local run passes 175/175 backend, 37/37 frontend unit, and 8/8 browser tests, with Angular production build passing
+- [x] Verify consent grants and revocations persist across separate API requests, and that revoked consent fails subsequent access checks
 - [x] Harden Consent API ownership: patients can manage only their own permissions, and doctors can view only permissions linked to their accounts; GitHub Actions CI run #14 passed both jobs for `d4925d4`
-- [x] Add Playwright checks for login, protected-route return, invalid credentials, password visibility, consent review/grant/revoke, and appointment booking; CI is configured to run them (the two clinical UI checks added after CI run #15 still need a CI run)
+- [x] Add Playwright checks for login, protected-route return, invalid credentials, password visibility, consent review/grant/revoke, and appointment booking; CI run #19 passed on `main` before the newest consent persistence API test
 - [ ] Production Azure deployment and smoke check (subscription access and approved settings required)
 - [ ] Production database provisioned, backed up, and migrated by database operator
 - [ ] Release version approved and tag created
@@ -209,8 +210,8 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 | Metric | Value |
 |--------|-------|
 | **Latest Successful Build** | .NET 10 Release solution build succeeded (0 warnings, 0 errors); Angular 22 production build succeeded (0 errors, initial bundle 454.26 kB) |
-| **Latest Recorded Test Run** | 174/174 backend, 37/37 frontend unit, and 8/8 browser E2E tests passed locally; Angular production build passed; GitHub Actions CI run #18 passed |
-| **Backend Test Count** | 174 (latest local run on .NET 10) |
+| **Latest Recorded Test Run** | 175/175 backend, 37/37 frontend unit, and 8/8 browser E2E tests passed locally; Angular production build passed; GitHub Actions CI run #19 passed before the latest consent persistence test |
+| **Backend Test Count** | 175 (latest local run on .NET 10) |
 | **Frontend Test Count** | 37 unit tests (latest run on Angular 22) |
 | **Browser E2E Test Count** | 8 Playwright checks (API fixture based; backend integration tests separately cover persisted appointment behavior) |
 | **Container Validation** | API and web images build; smoke test returns `Healthy` and HTTP 200 |

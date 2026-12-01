@@ -244,7 +244,7 @@ For each endpoint, verify:
 
 - Playwright is configured locally and in CI for authentication journeys and frontend consent/appointment UI flows.
 - Consent grant/revoke and appointment booking call the corresponding backend endpoints. Browser checks use mocked API fixtures and verify request outcomes/error states; backend integration tests verify patient-owned appointment persistence and access control.
-- Add API integration coverage for consent persistence and appointment cancellation, and run browser checks against a composed real API/database test environment when available.
+- Add API integration coverage for appointment cancellation, and run browser checks against a composed real API/database test environment when available.
 
 ---
 
@@ -333,7 +333,7 @@ public async Task GetPatient_AsDifferentPatient_Returns403()
 
 ### Current verification status
 
-GitHub Actions CI run #18 passed both backend and frontend jobs for commit `3dc5ff9` on `main` on December 1, 2026. Latest local validation passes 174 backend tests, 37 Angular unit tests, and 8 Playwright browser checks; the Angular production build also succeeds. Browser checks use mocked API responses to verify UI requests and error states. Backend integration tests use `WebApplicationFactory` and EF Core InMemory to verify patient-owned appointment persistence and access control. Production SQL Server migration behavior must be reviewed and validated separately, and production-scale load tests remain pending.
+GitHub Actions CI run #19 passed both backend and frontend jobs for commit `1f4b18a` on `main` on December 1, 2026. Latest local validation passes 175 backend tests, 37 Angular unit tests, and 8 Playwright browser checks; the Angular production build also succeeds. Browser checks use mocked API responses to verify UI requests and error states. Backend integration tests use `WebApplicationFactory` and EF Core InMemory to verify consent grant/revoke persistence, patient-owned appointment persistence, and access control. CI must be rerun after the newest consent persistence test is pushed. Production SQL Server migration behavior must be reviewed and validated separately, and production-scale load tests remain pending.
 
 ## 12. Test Execution Commands
 
