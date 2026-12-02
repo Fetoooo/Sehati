@@ -9,6 +9,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 ### Added
+- Production database deployment preparation: generated full idempotent EF Core 10 migration SQL (`infra/sql/sehati-migrations.sql`), added schema/migration/role verification SQL (`infra/sql/verify-database.sql`) and `deploy-database.ps1`, added `infra/azure/sql.bicep` + `sql.example.bicepparam` (validated with `bicep lint`/`build`/`build-params`), and verified migration idempotency + backup verification locally against SQL Server (`MSSQLSERVER`).
+- Doctor clinical encounter persistence: added `DoctorId` to `UserDto`/JWT claims, inline `Diagnoses` creation on `CreateVisitDto`/`VisitService`, and real API submission/error handling in `EncounterBuilderComponent` (177/177 backend tests, 37/37 Angular unit tests, 8/8 Playwright tests, Angular production build passing).
 - Patient appointment API integration: consent grants/revocations and appointment booking now send the backend's actual routes and DTOs; appointment listing, doctor/clinic choices, and enum values are normalized to the API contracts.
 - Patient identity is included in the authenticated user profile/token, and appointment endpoints restrict patients to their own bookings; patient status changes are limited to cancellation.
 - Playwright browser checks cover consent and appointment success/error states, plus backend integration coverage for patient-owned booking and listing.

@@ -163,6 +163,7 @@ Phase 11: Deployment & Final Documentation      Local preparation complete; prod
 - [x] Azure Container Apps template with ACR, managed image-pull identity, and internal API ingress
 - [x] Azure Bicep template builds and lints; sample parameter file compiles
 - [x] Production database migration and recovery plan documented
+- [x] Full idempotent SQL migration script (`infra/sql/sehati-migrations.sql`), schema verification script (`infra/sql/verify-database.sql`), deployment runner (`infra/sql/deploy-database.ps1`), and Azure SQL Bicep template (`infra/azure/sql.bicep`) added and validated locally on SQL Server (`MSSQLSERVER`) and with `bicep lint`/`build`
 - [x] Upgraded solution, packages, CI, and API container to .NET 10 LTS
 - [x] .NET 10 Release build succeeds with 0 warnings after pointing NuGet package and HTTP caches to the writable workspace
 - [x] NuGet vulnerability metadata restored successfully; NU1900 is resolved

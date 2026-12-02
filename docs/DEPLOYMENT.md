@@ -54,6 +54,13 @@ az deployment group create --resource-group "<resource-group>" --template-file i
 
 The deployment outputs the frontend and API URLs. Only the frontend URL is public. The API uses separate liveness (`/api/health/live`) and database readiness (`/api/health/ready`) probes. Configure custom DNS and confirm HTTPS, `/api/health`, both probe states, container logs, and an application smoke check before sending users to the release. The template uses baseline Basic ACR and small container sizes; adjust capacity, networking, retention, alerting, and cost controls for the selected environment.
 
+Optional Azure SQL provisioning is available in `infra/azure/sql.bicep` (with sample parameters in `infra/azure/sql.example.bicepparam`), which provisions an Azure SQL logical server (TLS 1.2 minimum, `publicNetworkAccess` disabled by default) and database with automated short-term backup retention:
+
+```powershell
+$env:SEHATI_SQL_ADMIN_PASSWORD = '<strong-sql-admin-password>'
+az deployment group create --resource-group "<resource-group>" --template-file infra/azure/sql.bicep --parameters infra/azure/sql.example.bicepparam --parameters namePrefix='<namePrefix>'
+```
+
 To roll forward, build new images under a new immutable tag and redeploy with that tag. Preserve the previous tag for application rollback. Database recovery remains a separate operator-led action.
 
 ## Production database migration plan
@@ -62,18 +69,29 @@ Migrations are deliberately not run automatically when the API starts. Use a rev
 
 1. Confirm the target database, release commit, current migration history, maintenance window, and named operator. Verify the application identity has only runtime permissions; use a separate migration identity for schema changes.
 2. Take and verify a restorable database backup. Test the release and migration against a recent, sanitized production copy in staging.
-3. Install the .NET 10 SDK and EF tool `10.0.15` on a controlled build workstation, then generate an idempotent script:
+3. A pre-generated idempotent script covering all current migrations (`20261102200538_InitialCreate` and `20261103104611_AddRefreshTokenToUser`) is committed at `infra/sql/sehati-migrations.sql`, alongside `infra/sql/verify-database.sql` and `infra/sql/deploy-database.ps1`. To regenerate it on a controlled build workstation:
 
    ```sh
    dotnet tool install --global dotnet-ef --version 10.0.15
    dotnet ef migrations script --idempotent \
      --project src/Sehati.Infrastructure \
      --startup-project src/Sehati.API \
-     --output artifacts/sehati-migrations.sql
+     --output infra/sql/sehati-migrations.sql
    ```
 
 4. Review the SQL and its data impact with the database operator; confirm lock duration, storage needs, and whether an expand/contract rollout is required. Do not run an unreviewed script against production.
-5. During the approved window, pause or drain writes if required, take a final backup, execute the script with the migration identity, and verify the expected entries in `__EFMigrationsHistory` and application smoke checks.
+5. During the approved window, pause or drain writes if required, take a final backup, execute the script with the migration identity, and verify the expected entries in `__EFMigrationsHistory` and application smoke checks:
+
+   ```sh
+   sqlcmd -S "<server-fqdn>" -d "<database>" -U "<migration-user>" -P "<password>" -b -i infra/sql/sehati-migrations.sql
+   sqlcmd -S "<server-fqdn>" -d "<database>" -U "<migration-user>" -P "<password>" -b -i infra/sql/verify-database.sql
+   ```
+
+   Or on Windows using the helper script (`-BackupPath` is for on-premises/local SQL Server instances; Azure SQL manages backups automatically):
+
+   ```powershell
+   powershell -ExecutionPolicy Bypass -File infra/sql/deploy-database.ps1 -Server "<server-fqdn>" -Database "<database>" -Username "<migration-user>" -Password "<password>"
+   ```
 6. Deploy the matching API and frontend images. Confirm login, health, and critical read/write paths using approved non-sensitive test accounts, then monitor errors and database health.
 7. If migration or rollout fails, stop the rollout and follow the incident plan. Prefer a forward fix for schema changes; restore the verified backup only under the database recovery procedure because restoring loses writes since that backup.
 
