@@ -37,6 +37,7 @@ public class CreateVisitDto
     public string ChiefComplaint { get; set; } = string.Empty;
     public string? Notes { get; set; }
     public VisitStatus Status { get; set; } = VisitStatus.Completed;
+    public List<CreateDiagnosisDto> Diagnoses { get; set; } = new();
 }
 
 public class UpdateVisitDto

@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { ClinicalService } from '../../../core/services/clinical.service';
 import { LanguageService } from '../../../core/services/language.service';
 import { AuthService } from '../../../core/services/auth.service';
+import { AppointmentService } from '../../../core/services/appointment.service';
 import { DiagnosisDto, CreateVisitDto, PrescriptionItemDto } from '../../../core/models/clinical.models';
 
 interface ICD10Option {
@@ -35,12 +36,16 @@ interface ICD10Option {
           </div>
         </div>
 
+        @if (errorMessage()) {
+          <div class="medic-alert alert-error" role="alert">{{ errorMessage() }}</div>
+        }
+
         <div class="header-actions">
           <button class="btn btn-secondary" (click)="resetForm()">
             <span class="material-symbols-outlined">restart_alt</span>
             <span>{{ langService.isRtl() ? 'إعادة تعيين' : 'Reset' }}</span>
           </button>
-          <button class="btn btn-primary sign-btn" (click)="submitEncounter()" [disabled]="isSubmitting()">
+          <button class="btn btn-primary sign-btn" (click)="submitEncounter()" [disabled]="isSubmitting() || !appointmentReady()">
             <span class="material-symbols-outlined">assignment_turned_in</span>
             <span>{{ isSubmitting()
               ? (langService.isRtl() ? 'جاري الحفظ والاعتماد...' : 'Signing Encounter...')
@@ -916,14 +921,21 @@ export class EncounterBuilderComponent implements OnInit {
   private router = inject(Router);
   private clinicalService = inject(ClinicalService);
   private authService = inject(AuthService);
+  private appointmentService = inject(AppointmentService);
   public langService = inject(LanguageService);
 
   public isSubmitting = signal<boolean>(false);
+  public appointmentReady = signal(false);
+  public errorMessage = signal('');
 
-  public patientName = 'Ahmed Mahmoud Hassan';
-  public unifiedId = 'SH-2026-000101';
-  public appointmentId = '101';
-  public currentDoctorName = 'Dr. Sarah Smith';
+  public patientName = '';
+  public unifiedId = '';
+  public appointmentId = '';
+  public currentDoctorName = '';
+  private patientId: number | null = null;
+  private doctorId: number | null = null;
+  private clinicId: number | null = null;
+  private savedVisitId: number | null = null;
 
   public todayDate = new Intl.DateTimeFormat('en-US', {
     year: 'numeric',
@@ -958,13 +970,7 @@ export class EncounterBuilderComponent implements OnInit {
   public selectedIcd10 = '';
   public newDiagType = 'Primary';
   public newDiagDescription = '';
-  public diagnosesList: DiagnosisDto[] = [
-    {
-      code: 'I10',
-      description: 'Essential (primary) hypertension',
-      type: 'Primary'
-    }
-  ];
+  public diagnosesList: DiagnosisDto[] = [];
 
   // Prescription Items
   public newMedName = '';
@@ -973,15 +979,7 @@ export class EncounterBuilderComponent implements OnInit {
   public newMedDuration = '14 days';
   public newMedInstructions = 'Take in the morning after breakfast';
 
-  public prescriptionItems: PrescriptionItemDto[] = [
-    {
-      medicationName: 'Concor (Bisoprolol) 5mg',
-      dosage: '1 tablet',
-      frequency: 'Once daily',
-      duration: '30 days',
-      instructions: 'Take in the morning after breakfast'
-    }
-  ];
+  public prescriptionItems: PrescriptionItemDto[] = [];
 
   // Follow-up
   public hasFollowUp = false;
@@ -1007,18 +1005,28 @@ export class EncounterBuilderComponent implements OnInit {
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
-    if (id) {
-      this.appointmentId = id;
+    if (!id) {
+      this.errorMessage.set(this.langService.isRtl() ? 'افتح الكشف من موعد موجود في طابور الطبيب.' : 'Open an encounter from an appointment in the doctor queue.');
+      return;
     }
-    const qName = this.route.snapshot.queryParamMap.get('patientName');
-    const qUid = this.route.snapshot.queryParamMap.get('unifiedId');
-    if (qName) this.patientName = qName;
-    if (qUid) this.unifiedId = qUid;
-
+    this.appointmentId = id;
     const user = this.authService.currentUser();
-    if (user?.fullName) {
-      this.currentDoctorName = user.fullName;
-    }
+    this.appointmentService.getAppointmentById(id).subscribe({
+      next: (appointment) => {
+        if (user?.roleName === 'Doctor' && Number(user.doctorId) !== Number(appointment.doctorId)) {
+          this.errorMessage.set(this.langService.isRtl() ? 'هذا الموعد غير تابع لحساب الطبيب الحالي.' : 'This appointment is not assigned to the signed-in doctor.');
+          return;
+        }
+        this.patientId = Number(appointment.patientId);
+        this.doctorId = Number(appointment.doctorId);
+        this.clinicId = Number(appointment.clinicId);
+        this.patientName = appointment.patientName;
+        this.unifiedId = appointment.unifiedPatientId;
+        this.currentDoctorName = appointment.doctorName;
+        this.appointmentReady.set(true);
+      },
+      error: () => this.errorMessage.set(this.langService.isRtl() ? 'تعذر تحميل بيانات الموعد من الخادم.' : 'Could not load the appointment from the server.')
+    });
   }
 
   onIcdSelected(): void {
@@ -1078,61 +1086,83 @@ export class EncounterBuilderComponent implements OnInit {
 
   submitEncounter(): void {
     if (!this.chiefComplaint.trim()) {
-      alert(this.langService.isRtl() ? 'يرجى كتابة شكوى المريض الرئيسية' : 'Please enter the patient chief complaint.');
+      this.errorMessage.set(this.langService.isRtl() ? 'يرجى كتابة شكوى المريض الرئيسية.' : 'Please enter the patient chief complaint.');
       return;
     }
 
+    if (!this.appointmentReady() || this.patientId === null || this.doctorId === null || this.clinicId === null) return;
+
     this.isSubmitting.set(true);
+    this.errorMessage.set('');
+
+    if (this.savedVisitId !== null) {
+      this.issuePrescriptionForSavedVisit();
+      return;
+    }
 
     const visitDto: CreateVisitDto = {
-      patientId: '1',
-      doctorId: '1',
-      clinicId: '1',
-      appointmentId: this.appointmentId,
+      patientId: this.patientId,
+      doctorId: this.doctorId,
+      clinicId: this.clinicId,
       chiefComplaint: this.chiefComplaint,
       notes: this.clinicalNotes,
-      systolicBp: this.systolicBp,
-      diastolicBp: this.diastolicBp,
-      heartRate: this.heartRate,
-      temperature: this.temperature,
-      respiratoryRate: this.respiratoryRate,
-      weight: this.weight,
-      height: this.height,
-      diagnoses: this.diagnosesList
+      status: 3,
+      diagnoses: this.diagnosesList.map((diagnosis) => ({
+        diagnosisName: diagnosis.code || diagnosis.description,
+        description: diagnosis.code ? `${diagnosis.type}: ${diagnosis.description}` : diagnosis.type
+      }))
     };
 
     this.clinicalService.createVisit(visitDto).subscribe({
-      next: created => {
-        // Now if prescriptions exist, issue prescription
-        if (this.prescriptionItems.length > 0) {
-          this.clinicalService
-            .createPrescription({
-              visitId: created.id || '1',
-              patientId: '1',
-              notes: 'Issued during consultation',
-              items: this.prescriptionItems
-            })
-            .subscribe({
-              next: () => this.finishEncounter(),
-              error: () => this.finishEncounter()
-            });
-        } else {
-          this.finishEncounter();
-        }
+      next: (created) => {
+        this.savedVisitId = Number(created.id);
+        this.issuePrescriptionForSavedVisit();
       },
       error: () => {
-        // Fallback for mock demo
-        this.finishEncounter();
+        this.isSubmitting.set(false);
+        this.errorMessage.set(this.langService.isRtl() ? 'تعذر حفظ الكشف. لم يتم اعتماد البيانات؛ راجع الحقول وحاول مرة أخرى.' : 'The encounter could not be saved. Nothing was signed; check the details and try again.');
+      }
+    });
+  }
+
+  private issuePrescriptionForSavedVisit(): void {
+    if (this.savedVisitId === null || this.patientId === null || this.doctorId === null) return;
+    if (this.prescriptionItems.length === 0) {
+      this.finishEncounter();
+      return;
+    }
+
+    this.clinicalService.createPrescription({
+      visitId: this.savedVisitId,
+      doctorId: this.doctorId,
+      patientId: this.patientId,
+      notes: 'Issued during consultation',
+      items: this.prescriptionItems.map(({ medicationName, dosage, frequency, duration, instructions }) => ({
+        medicationName,
+        dosage,
+        frequency,
+        duration,
+        instructions
+      }))
+    }).subscribe({
+      next: () => this.finishEncounter(),
+      error: () => {
+        this.isSubmitting.set(false);
+        this.errorMessage.set(this.langService.isRtl()
+          ? 'تم حفظ الكشف والتشخيصات، لكن تعذر حفظ الروشتة. اضغط اعتماد مرة أخرى لإعادة محاولة حفظ الروشتة دون تكرار الكشف.'
+          : 'The visit and diagnoses were saved, but the prescription failed. Submit again to retry the prescription without creating a duplicate visit.');
       }
     });
   }
 
   private finishEncounter(): void {
+    const prescriptionIssued = this.prescriptionItems.length > 0;
+    this.savedVisitId = null;
     this.isSubmitting.set(false);
     alert(
       this.langService.isRtl()
-        ? 'تم اعتماد الكشف الطبي وتوثيق الروشتة الإلكترونية بنجاح في السجل الموحد للمريض!'
-        : 'Clinical encounter signed and prescription issued successfully to patient unified health record!'
+        ? (prescriptionIssued ? 'تم حفظ الكشف والتشخيصات والروشتة في السجل الطبي للمريض.' : 'تم حفظ الكشف والتشخيصات في السجل الطبي للمريض.')
+        : (prescriptionIssued ? 'The encounter, diagnoses, and prescription were saved to the patient record.' : 'The encounter and diagnoses were saved to the patient record.')
     );
     this.router.navigate(['/doctor/queue']);
   }

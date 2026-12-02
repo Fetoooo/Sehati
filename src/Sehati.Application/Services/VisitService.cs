@@ -189,7 +189,13 @@ public class VisitService : IVisitService
             ChiefComplaint = dto.ChiefComplaint.Trim(),
             Notes = dto.Notes?.Trim(),
             Status = dto.Status,
-            VisitDate = DateTime.UtcNow
+            VisitDate = DateTime.UtcNow,
+            Diagnoses = (dto.Diagnoses ?? []).Select(diagnosis => new Diagnosis
+            {
+                DiagnosisName = diagnosis.DiagnosisName.Trim(),
+                Description = diagnosis.Description?.Trim(),
+                DiagnosisDate = DateTime.UtcNow
+            }).ToList()
         };
 
         _context.Visits.Add(visit);
@@ -210,7 +216,7 @@ public class VisitService : IVisitService
             ChiefComplaint = visit.ChiefComplaint,
             Notes = visit.Notes,
             Status = visit.Status,
-            DiagnosesCount = 0,
+            DiagnosesCount = visit.Diagnoses.Count,
             TreatmentsCount = 0,
             PrescriptionsCount = 0
         };

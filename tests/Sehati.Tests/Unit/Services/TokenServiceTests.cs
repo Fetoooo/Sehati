@@ -39,7 +39,7 @@ public class TokenServiceTests
         };
 
         // Act
-        var result = _tokenService.GenerateTokens(user, "Doctor", "Dr. Ahmed Hassan", specialty: "Cardiology");
+        var result = _tokenService.GenerateTokens(user, "Doctor", "Dr. Ahmed Hassan", specialty: "Cardiology", doctorId: 77);
 
         // Assert
         result.Should().NotBeNull();
@@ -48,9 +48,13 @@ public class TokenServiceTests
         result.TokenType.Should().Be("Bearer");
         result.ExpiresIn.Should().Be(1800);
         result.User.UserId.Should().Be(42);
+        result.User.DoctorId.Should().Be(77);
         result.User.Role.Should().Be("Doctor");
         result.User.FullName.Should().Be("Dr. Ahmed Hassan");
         result.User.Specialty.Should().Be("Cardiology");
+
+        var jwt = new JwtSecurityTokenHandler().ReadJwtToken(result.AccessToken);
+        jwt.Claims.Should().Contain(c => c.Type == "doctor_id" && c.Value == "77");
     }
 
     [Fact]

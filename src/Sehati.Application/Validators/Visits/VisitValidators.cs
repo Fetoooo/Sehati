@@ -28,6 +28,9 @@ public class CreateVisitDtoValidator : AbstractValidator<CreateVisitDto>
 
         RuleFor(x => x.Status)
             .IsInEnum().WithMessage("Invalid visit status.");
+
+        RuleForEach(x => x.Diagnoses)
+            .SetValidator(new CreateDiagnosisDtoValidator());
     }
 }
 

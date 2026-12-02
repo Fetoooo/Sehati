@@ -122,6 +122,61 @@ public class VisitServiceTests
     }
 
     [Fact]
+    public async Task CreateVisitAsync_WithInlineDiagnoses_PersistsDiagnosesAndCount()
+    {
+        // Arrange
+        var (clinic, doctor, patient) = await SeedBaseEntitiesAsync();
+        var dto = new CreateVisitDto
+        {
+            PatientId = patient.PatientId,
+            DoctorId = doctor.DoctorId,
+            ClinicId = clinic.ClinicId,
+            ChiefComplaint = "Persistent migraine",
+            Status = VisitStatus.Completed,
+            Diagnoses =
+            [
+                new CreateDiagnosisDto
+                {
+                    DiagnosisName = "  R51  ",
+                    Description = "  Primary: Headache  "
+                }
+            ]
+        };
+
+        // Act
+        var result = await _visitService.CreateVisitAsync(dto);
+
+        // Assert
+        result.DiagnosesCount.Should().Be(1);
+        var savedDiagnoses = await _context.Diagnoses.Where(d => d.VisitId == result.VisitId).ToListAsync();
+        savedDiagnoses.Should().ContainSingle();
+        savedDiagnoses[0].DiagnosisName.Should().Be("R51");
+        savedDiagnoses[0].Description.Should().Be("Primary: Headache");
+    }
+
+    [Fact]
+    public async Task CreateVisitAsync_WithNullDiagnoses_CreatesVisitWithoutThrowing()
+    {
+        // Arrange
+        var (clinic, doctor, patient) = await SeedBaseEntitiesAsync();
+        var dto = new CreateVisitDto
+        {
+            PatientId = patient.PatientId,
+            DoctorId = doctor.DoctorId,
+            ClinicId = clinic.ClinicId,
+            ChiefComplaint = "Routine checkup",
+            Status = VisitStatus.Completed,
+            Diagnoses = null!
+        };
+
+        // Act
+        var result = await _visitService.CreateVisitAsync(dto);
+
+        // Assert
+        result.DiagnosesCount.Should().Be(0);
+    }
+
+    [Fact]
     public async Task AddDiagnosisAsync_AddsDiagnosisToVisit()
     {
         // Arrange

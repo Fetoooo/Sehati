@@ -32,7 +32,7 @@ export class AppointmentService {
   }
 
   getAppointmentById(id: string): Observable<AppointmentDto> {
-    return this.http.get<AppointmentDto>(`${this.baseUrl}/${id}`);
+    return this.http.get<AppointmentApiDto>(`${this.baseUrl}/${id}`).pipe(map((appointment) => this.toAppointment(appointment)));
   }
 
   createAppointment(dto: CreateAppointmentDto): Observable<AppointmentDto> {

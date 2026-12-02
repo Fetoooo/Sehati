@@ -41,10 +41,10 @@ export interface PrescriptionDto {
 }
 
 export interface CreatePrescriptionDto {
-  visitId: string;
-  patientId: string;
+  visitId: number;
+  doctorId: number;
+  patientId: number;
   notes?: string | null;
-  expiryDays?: number;
   items: {
     medicationName: string;
     dosage: string;
@@ -81,21 +81,80 @@ export interface VisitDto {
 }
 
 export interface CreateVisitDto {
-  patientId: string;
-  doctorId: string;
-  clinicId: string;
-  appointmentId?: string | null;
+  patientId: number;
+  doctorId: number;
+  clinicId: number;
   chiefComplaint: string;
   notes?: string | null;
-  systolicBp?: number | null;
-  diastolicBp?: number | null;
-  heartRate?: number | null;
-  temperature?: number | null;
-  respiratoryRate?: number | null;
-  weight?: number | null;
-  height?: number | null;
-  diagnoses?: DiagnosisDto[];
-  treatments?: TreatmentDto[];
+  status: number;
+  diagnoses: { diagnosisName: string; description?: string | null }[];
+}
+
+export interface VisitApiDto {
+  visitId: number;
+  patientId: number;
+  patientName: string;
+  unifiedPatientId: string;
+  doctorId: number;
+  doctorName: string;
+  doctorSpecialty: string;
+  clinicId: number;
+  clinicName: string;
+  visitDate: string;
+  chiefComplaint: string;
+  notes?: string | null;
+  status: number;
+  diagnosesCount: number;
+  treatmentsCount: number;
+  prescriptionsCount: number;
+}
+
+export interface VisitDetailApiDto extends VisitApiDto {
+  diagnoses: DiagnosisApiDto[];
+  treatments: TreatmentApiDto[];
+  prescriptionIds: number[];
+}
+
+export interface DiagnosisApiDto {
+  diagnosisId: number;
+  visitId: number;
+  diagnosisName: string;
+  description?: string | null;
+  diagnosisDate: string;
+}
+
+export interface TreatmentApiDto {
+  treatmentId: number;
+  visitId: number;
+  treatmentDescription: string;
+  startDate: string;
+  endDate?: string | null;
+  instructions?: string | null;
+}
+
+export interface PrescriptionApiDto {
+  prescriptionId: number;
+  visitId: number;
+  doctorId: number;
+  doctorName: string;
+  doctorSpecialty: string;
+  patientId: number;
+  patientName: string;
+  unifiedPatientId: string;
+  prescriptionDate: string;
+  notes?: string | null;
+  itemsCount: number;
+  items?: PrescriptionItemApiDto[];
+}
+
+export interface PrescriptionItemApiDto {
+  prescriptionItemId: number;
+  prescriptionId: number;
+  medicationName: string;
+  dosage: string;
+  frequency: string;
+  duration: string;
+  instructions?: string | null;
 }
 
 export interface AccessPermissionDto {

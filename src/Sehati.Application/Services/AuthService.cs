@@ -171,7 +171,7 @@ public class AuthService : IAuthService
             _context.Users.Add(user);
             await _context.SaveChangesAsync(cancellationToken);
 
-            var tokenResponse = _tokenService.GenerateTokens(user, role.RoleName, fullName, unifiedPatientId, specialty, user.Patient?.PatientId);
+            var tokenResponse = _tokenService.GenerateTokens(user, role.RoleName, fullName, unifiedPatientId, specialty, user.Patient?.PatientId, user.Doctor?.DoctorId);
             tokenResponse.RefreshToken = refreshToken;
 
             return tokenResponse;
@@ -225,7 +225,7 @@ public class AuthService : IAuthService
         var unifiedPatientId = user.Patient?.UnifiedPatientId;
         var specialty = user.Doctor?.Specialty;
 
-        var tokenResponse = _tokenService.GenerateTokens(user, user.Role.RoleName, fullName, unifiedPatientId, specialty, user.Patient?.PatientId);
+        var tokenResponse = _tokenService.GenerateTokens(user, user.Role.RoleName, fullName, unifiedPatientId, specialty, user.Patient?.PatientId, user.Doctor?.DoctorId);
         var refreshToken = _tokenService.GenerateRefreshToken();
 
         user.RefreshToken = refreshToken;
@@ -282,7 +282,7 @@ public class AuthService : IAuthService
         var unifiedPatientId = user.Patient?.UnifiedPatientId;
         var specialty = user.Doctor?.Specialty;
 
-        var tokenResponse = _tokenService.GenerateTokens(user, user.Role.RoleName, fullName, unifiedPatientId, specialty, user.Patient?.PatientId);
+        var tokenResponse = _tokenService.GenerateTokens(user, user.Role.RoleName, fullName, unifiedPatientId, specialty, user.Patient?.PatientId, user.Doctor?.DoctorId);
         var newRefreshToken = _tokenService.GenerateRefreshToken();
 
         user.RefreshToken = newRefreshToken;
@@ -324,6 +324,7 @@ public class AuthService : IAuthService
         {
             UserId = user.UserId,
             PatientId = user.Patient?.PatientId,
+            DoctorId = user.Doctor?.DoctorId,
             Email = user.Email,
             Phone = user.Phone,
             Role = user.Role.RoleName,

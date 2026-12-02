@@ -33,7 +33,7 @@ public class TokenService : ITokenService
         _expiryInMinutes = int.TryParse(_configuration["JwtSettings:ExpiryInMinutes"], out var minutes) ? minutes : 60;
     }
 
-    public TokenResponseDto GenerateTokens(User user, string roleName, string? fullName = null, string? unifiedPatientId = null, string? specialty = null, int? patientId = null)
+    public TokenResponseDto GenerateTokens(User user, string roleName, string? fullName = null, string? unifiedPatientId = null, string? specialty = null, int? patientId = null, int? doctorId = null)
     {
         var tokenHandler = new JwtSecurityTokenHandler();
         var displayName = string.IsNullOrWhiteSpace(fullName) ? user.Email : fullName;
@@ -59,6 +59,11 @@ public class TokenService : ITokenService
         if (patientId.HasValue)
         {
             claims.Add(new Claim("patient_id", patientId.Value.ToString()));
+        }
+
+        if (doctorId.HasValue)
+        {
+            claims.Add(new Claim("doctor_id", doctorId.Value.ToString()));
         }
 
         if (!string.IsNullOrWhiteSpace(specialty))
@@ -91,6 +96,7 @@ public class TokenService : ITokenService
             {
                 UserId = user.UserId,
                 PatientId = patientId,
+                DoctorId = doctorId,
                 Email = user.Email,
                 Phone = user.Phone,
                 Role = roleName,
