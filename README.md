@@ -87,6 +87,13 @@ Sehati bridges the communication gap between independent healthcare providers by
 - **Appointment & Queue Management** — Clinic scheduling and real-time queue dashboard
 - **Immutable Audit Logging** — Every data access event is recorded for compliance
 
+### Recent Website & Platform Updates
+- **Frontend & Public Hardening** — Angular 22 standalone architecture with lazy-loaded role portals, bilingual English/Arabic RTL support, Light/Dark themes, and removal of the internal `/preview` architecture/schema showcase and UI environment/version disclosures from public and dashboard views.
+- **Clinical & Consent Persistence** — End-to-end backend/frontend integration for patient consent grant/revoke with record ownership enforcement, patient-scoped appointment booking/cancellation, and doctor encounter visit/diagnosis persistence.
+- **API Security & Reliability** — Startup 32+ byte JWT secret validation (`JwtSecretValidationHostedService`), security headers middleware, fixed-window rate limiting (`auth-policy` and global limiter), and `/api/health`, `/api/health/live`, and `/api/health/ready` probes without exposing environment names.
+- **Testing & CI/CD** — 177 backend xUnit unit/integration tests, 34 Angular unit tests, Playwright E2E browser checks (`src/Sehati.Web/e2e/`), and GitHub Actions CI (`.github/workflows/ci.yml`).
+- **Deployment & Database Tooling** — Dockerfiles + `docker-compose.yml` (Nginx reverse proxy to internal API), Azure Container Apps & Azure SQL Bicep templates (`infra/azure/`), and idempotent SQL deployment/verification scripts (`infra/sql/`).
+
 ### Future Releases (Out of MVP Scope)
 - Telemedicine video streaming
 - Insurance claims processing
@@ -114,19 +121,20 @@ Sehati bridges the communication gap between independent healthcare providers by
 ### Frontend
 | Technology | Purpose |
 |-----------|---------|
-| **Angular 22** | SPA frontend framework |
+| **Angular 22** | SPA frontend framework (with lazy-loaded feature routes) |
 | **TypeScript** | Typed JavaScript for reliability |
 | **Angular Material / Custom Components** | UI component library |
 | **RxJS** | Reactive state management |
 | **Jasmine + Karma** | Frontend unit testing |
-| **Node.js 24** | Frontend tooling and CI runtime |
+| **Playwright** | Browser end-to-end testing |
+| **Node.js 24+ (LTS)** | Frontend tooling and CI runtime |
 
 ### Infrastructure & Tools
 | Technology | Purpose |
 |-----------|---------|
-| **Git & GitHub** | Version control and collaboration |
-| **Docker** (optional) | Containerized development and deployment |
-| **Azure / Cloud Hosting** | Production deployment target |
+| **Git & GitHub Actions** | Version control and automated CI (`.github/workflows/ci.yml`) |
+| **Docker & Nginx** | Containerized API and reverse-proxied frontend (`docker-compose.yml`) |
+| **Azure Container Apps & SQL (Bicep)** | Cloud infrastructure templates (`infra/azure/`) |
 
 ---
 
@@ -171,33 +179,37 @@ Sehati follows **Clean Architecture** to ensure separation of concerns, testabil
 
 ## Repository Structure
 
-```
+```text
 Sehati/
+├── .github/workflows/                 # GitHub Actions CI pipeline (ci.yml)
 ├── docs/                              # Project documentation
-│   ├── original/                      # Original project files
-│   │   ├── SEHATI_COMPREHENSIVE_DOCUMENTATION.md
-│   │   ├── Sehati_Project_Presentation.pptx
-│   │   ├── Sehati_Comprehensive_Documentation.pdf
-│   │   ├── Sehati_Presentation.pdf
-│   │   └── Sehati_FRD.pdf
+│   ├── original/                      # Original documentation & presentations
+│   ├── DEPLOYMENT.md                  # Docker, Azure & production DB migration guide
 │   ├── PROJECT_ROADMAP.md             # Development roadmap
 │   ├── PROJECT_ARCHITECTURE.md        # Technical architecture
 │   ├── DEVELOPMENT_WORKFLOW.md        # Git & team workflow
 │   ├── TESTING_STRATEGY.md            # Testing approach
 │   ├── PROGRESS_TRACKER.md            # Task tracking
 │   ├── CHANGELOG.md                   # Version changes
-│   └── TEAM_GUIDE.md                  # Developer onboarding
+│   ├── TEAM_GUIDE.md                  # Developer onboarding
+│   └── SEHATI_PROJECT_HANDOVER.pptx   # Project handover deck
+├── infra/
+│   ├── azure/                         # Azure Container Apps & Azure SQL Bicep templates
+│   └── sql/                           # Idempotent SQL migrations & verification scripts
 ├── src/                               # Source code
-│   ├── Sehati.API/                    # ASP.NET Core Web API
-│   ├── Sehati.Application/           # Business logic layer
-│   ├── Sehati.Domain/                # Domain entities & enums
-│   ├── Sehati.Infrastructure/        # EF Core persistence & migrations
-│   └── Sehati.Web/                   # Angular frontend
+│   ├── Sehati.API/                    # ASP.NET Core 10 Web API & Dockerfile
+│   ├── Sehati.Application/            # Business logic layer
+│   ├── Sehati.Domain/                 # Domain entities & enums
+│   ├── Sehati.Infrastructure/         # EF Core persistence & migrations
+│   └── Sehati.Web/                    # Angular 22 frontend, Dockerfile & Playwright E2E
 ├── tests/                             # Test projects
-│   └── Sehati.Tests/                  # xUnit test project
+│   └── Sehati.Tests/                  # xUnit unit and integration test suite
+├── coverlet.runsettings               # Backend coverage settings
+├── docker-compose.yml                 # Local container stack (API + Nginx frontend)
 ├── .gitignore                         # Git ignore rules
 ├── README.md                          # This file
-└── Sehati.sln                         # .NET solution file
+├── Sehati.sln                         # .NET solution file
+└── Sehati.slnx                        # Visual Studio XML solution file
 ```
 
 ---
@@ -209,58 +221,61 @@ Sehati/
 | Tool | Version | Download |
 |------|---------|----------|
 | **.NET SDK** | 10.0 LTS | [Download](https://dotnet.microsoft.com/download/dotnet/10.0) |
-| **Node.js** | 24 LTS | [Download](https://nodejs.org/) |
-| **Angular CLI** | 22+ | `npm install -g @angular/cli` |
-| **SQL Server** | 2022+ | [Download](https://www.microsoft.com/en-us/sql-server/sql-server-downloads) |
-| **SQL Server Management Studio** | Latest | [Download](https://learn.microsoft.com/en-us/sql/ssms/download-sql-server-management-studio-ssms) |
+| **Node.js** | 24+ (LTS) | [Download](https://nodejs.org/) |
+| **SQL Server / LocalDB** | 2022+ | [Download](https://www.microsoft.com/en-us/sql-server/sql-server-downloads) |
+| **EF Core CLI** | 9+ / 10 | `dotnet tool install --global dotnet-ef` |
 | **Git** | Latest | [Download](https://git-scm.com/) |
 | **Visual Studio 2022** or **VS Code** | Latest | [VS 2022](https://visualstudio.microsoft.com/) / [VS Code](https://code.visualstudio.com/) |
 
-### Clone & Setup
+### Clone & Setup (PowerShell)
 
-```bash
+```powershell
 # 1. Clone the repository
 git clone https://github.com/Fetoooo/Sehati.git
 cd Sehati
 
-# 2. Backend setup
-cd src/Sehati.API
-dotnet restore
-dotnet build
+# 2. Backend restore & build (specify Sehati.sln because Sehati.slnx also exists)
+dotnet restore Sehati.sln
+dotnet build Sehati.sln --no-restore
 
-# 3. Configure local secrets (connection string and JWT signing key)
-dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=SehatiDb;Trusted_Connection=True;TrustServerCertificate=True;"
-dotnet user-secrets set "JwtSettings:Secret" "<generate-a-random-secret-of-at-least-32-bytes>"
+# 3. Configure local secrets (required 32+ byte JWT signing key; Development defaults to LocalDB)
+$bytes = New-Object byte[] 32; $rng = [System.Security.Cryptography.RandomNumberGenerator]::Create(); $rng.GetBytes($bytes); $rng.Dispose()
+dotnet user-secrets set "JwtSettings:Secret" ([Convert]::ToBase64String($bytes)) --project src\Sehati.API
+# Optional: override the default LocalDB connection string in src/Sehati.API/appsettings.Development.json
+# dotnet user-secrets set "ConnectionStrings:DefaultConnection" "Server=localhost;Database=SehatiDb;Trusted_Connection=True;TrustServerCertificate=True;" --project src\Sehati.API
 
 # 4. Apply database migrations
-dotnet ef database update --project ../Sehati.Infrastructure
+dotnet ef database update --project src\Sehati.Infrastructure --startup-project src\Sehati.API
 
 # 5. Frontend setup
-cd ../Sehati.Web
-npm install
+cd src\Sehati.Web
+npm ci
 ```
 
 ---
 
 ## Running the Project
 
-```bash
-# Backend API (from src/Sehati.API/)
-dotnet run
+```powershell
+# Terminal 1 — Backend API (from repo root, matching src/Sehati.Web/proxy.conf.json)
+$env:ASPNETCORE_ENVIRONMENT = "Development"
+dotnet run --project src\Sehati.API --no-launch-profile --urls "https://localhost:60341"
 
-# Frontend (from src/Sehati.Web/)
-ng serve
+# Terminal 2 — Frontend (from src/Sehati.Web)
+npm start
 
-# Run all tests
-dotnet test                    # Backend tests
-cd src/Sehati.Web && ng test   # Frontend tests
+# Run tests
+dotnet test Sehati.sln                                                              # 177 backend tests
+cd src\Sehati.Web; npm test -- --no-watch --no-progress --browsers=ChromeHeadless   # 34 frontend unit tests
+cd src\Sehati.Web; npm run test:e2e                                                 # Playwright browser checks
 ```
 
 | Service | URL |
 |---------|-----|
-| Backend API | `https://localhost:7001` |
-| Swagger UI | `https://localhost:7001/swagger` |
-| Frontend | `http://localhost:4200` |
+| Backend API (dev proxy target) | `https://localhost:60341` |
+| Swagger UI (Development only) | `https://localhost:60341/swagger` |
+| Backend API (`launchSettings.json` profiles) | `http://localhost:5202` / `https://localhost:7067` |
+| Frontend (proxying `/api` to `https://localhost:60341`) | `http://localhost:4200` |
 
 ---
 
