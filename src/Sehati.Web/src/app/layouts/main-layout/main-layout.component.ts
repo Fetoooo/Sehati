@@ -70,13 +70,6 @@ interface NavItem {
             }
           </ul>
         </nav>
-
-        <div class="sidebar-footer">
-          <a routerLink="/preview" class="nav-link showcase-link" (click)="closeMobileSidebar()">
-            <span class="material-symbols-outlined nav-icon">architecture</span>
-            <span class="nav-label">{{ langService.t('architectureShowcase') }}</span>
-          </a>
-        </div>
       </aside>
 
       <!-- Main Content Area -->
@@ -317,15 +310,6 @@ interface NavItem {
         .nav-icon {
           color: #ffffff;
         }
-      }
-    }
-
-    .sidebar-footer {
-      padding-top: 1rem;
-      border-top: 1px solid var(--color-border-subtle);
-
-      .showcase-link {
-        color: var(--color-primary-base);
       }
     }
 

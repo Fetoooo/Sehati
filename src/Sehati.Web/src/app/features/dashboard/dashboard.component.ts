@@ -7,10 +7,6 @@ import { LanguageService } from '../../core/services/language.service';
 
 interface HealthResponse {
   status: string;
-  service: string;
-  version: string;
-  environment: string;
-  timestampUtc: string;
 }
 
 @Component({
@@ -44,10 +40,6 @@ interface HealthResponse {
           </p>
 
           <div class="quick-actions">
-            <a routerLink="/preview" class="medic-btn btn-primary">
-              <span class="material-symbols-outlined">architecture</span>
-              <span>{{ langService.isRtl() ? 'استعراض الهيكلية والأنظمة' : 'Architecture Showcase' }}</span>
-            </a>
             @if (!authService.isAuthenticated()) {
               <a routerLink="/auth/login" class="medic-btn btn-secondary">
                 <span class="material-symbols-outlined">login</span>
@@ -61,7 +53,7 @@ interface HealthResponse {
         <div class="system-status-widget">
           <div class="status-header">
             <span class="status-indicator-dot" [class.online]="isApiOnline"></span>
-            <span class="status-title">{{ langService.isRtl() ? 'بوابة النظام السحابية' : 'Core API Gateway' }}</span>
+            <span class="status-title">{{ langService.isRtl() ? 'حالة المنظومة' : 'System Status' }}</span>
           </div>
           <div class="status-body">
             <div class="status-metric">
@@ -69,16 +61,13 @@ interface HealthResponse {
               @if (isApiOnline) {
                 <span class="metric-val online">{{ langService.isRtl() ? 'متصل وجاهز' : 'Operational' }}</span>
               }
-              @if (!isApiOnline) {
+              @if (!isApiOnline && !hasCheckedApi) {
                 <span class="metric-val checking">{{ langService.isRtl() ? 'جاري الاتصال...' : 'Connecting...' }}</span>
               }
+              @if (!isApiOnline && hasCheckedApi) {
+                <span class="metric-val checking">{{ langService.isRtl() ? 'غير متصل' : 'Unavailable' }}</span>
+              }
             </div>
-            @if (healthData) {
-              <div class="status-metric">
-                <span class="metric-label">{{ langService.isRtl() ? 'البيئة:' : 'Environment:' }}</span>
-                <span class="metric-val">{{ healthData.environment }} (v{{ healthData.version }})</span>
-              </div>
-            }
           </div>
         </div>
       </section>
@@ -382,23 +371,17 @@ export class DashboardComponent implements OnInit {
 
   public user = this.authService.currentUser;
   isApiOnline = false;
-  healthData: HealthResponse | null = null;
+  hasCheckedApi = false;
 
   ngOnInit(): void {
     this.http.get<HealthResponse>('/api/health').subscribe({
       next: (data) => {
-        this.healthData = data;
-        this.isApiOnline = true;
+        this.isApiOnline = data?.status === 'Healthy';
+        this.hasCheckedApi = true;
       },
       error: () => {
-        this.healthData = {
-          status: 'Ready (Local Dev)',
-          service: 'Sehati.API',
-          version: '1.0.0',
-          environment: 'Development',
-          timestampUtc: new Date().toISOString()
-        };
-        this.isApiOnline = true;
+        this.isApiOnline = false;
+        this.hasCheckedApi = true;
       }
     });
   }

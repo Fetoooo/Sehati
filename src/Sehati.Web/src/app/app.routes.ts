@@ -110,11 +110,6 @@ export const routes: Routes = [
     ]
   },
   {
-    path: 'preview',
-    loadComponent: () => import('./features/preview/preview.component').then(m => m.PreviewComponent),
-    title: 'Sehati - Architecture & UI Showcase'
-  },
-  {
     path: '**',
     redirectTo: ''
   }

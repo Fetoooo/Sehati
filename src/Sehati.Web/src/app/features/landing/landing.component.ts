@@ -100,18 +100,6 @@ interface PersonaRole {
                     <span class="item-desc">{{ langService.isRtl() ? 'إجابات حول الخصوصية وأمان السجلات' : 'Answers on privacy and security' }}</span>
                   </div>
                 </a>
-
-                <div class="dropdown-divider"></div>
-
-                <a routerLink="/preview" class="dropdown-item highlight" (click)="closeExploreMenu()">
-                  <div class="dropdown-item-icon accent">
-                    <span class="material-symbols-outlined">architecture</span>
-                  </div>
-                  <div class="dropdown-item-text">
-                    <strong class="item-title">{{ langService.isRtl() ? 'استعراض الهيكلية والأنظمة' : 'Architecture Showcase' }}</strong>
-                    <span class="item-desc">{{ langService.isRtl() ? 'استعراض كامل لقواعد البيانات والواجهات' : 'Full architecture and API overview' }}</span>
-                  </div>
-                </a>
               </div>
             </div>
           </nav>
@@ -186,9 +174,6 @@ interface PersonaRole {
             <a href="#faq" class="drawer-item" (click)="isMobileMenuOpen = false">
               {{ langService.isRtl() ? 'الأسئلة الشائعة' : 'FAQ' }}
             </a>
-            <a routerLink="/preview" class="drawer-item" (click)="isMobileMenuOpen = false">
-              {{ langService.isRtl() ? 'استعراض الهيكلية والأنظمة' : 'Architecture Showcase' }}
-            </a>
             <div class="drawer-buttons">
               @if (!authService.isAuthenticated()) {
                 <a routerLink="/auth/login" class="btn-drawer-outline" (click)="isMobileMenuOpen = false">
@@ -243,9 +228,9 @@ interface PersonaRole {
                 <span class="material-symbols-outlined flip-rtl">arrow_forward</span>
               </a>
 
-              <a routerLink="/preview" class="btn-hero-secondary">
-                <span class="material-symbols-outlined">play_circle</span>
-                <span>{{ langService.isRtl() ? 'تجربة المنظومة الحية' : 'Explore Live Showcase' }}</span>
+              <a href="#how-it-works" class="btn-hero-secondary">
+                <span class="material-symbols-outlined">route</span>
+                <span>{{ langService.isRtl() ? 'كيف تعمل المنظومة' : 'How It Works' }}</span>
               </a>
             </div>
 
@@ -829,7 +814,6 @@ interface PersonaRole {
               <ul>
                 <li><a routerLink="/auth/login">{{ langService.isRtl() ? 'تسجيل الدخول' : 'Sign In' }}</a></li>
                 <li><a routerLink="/auth/register">{{ langService.isRtl() ? 'إنشاء حساب جديد' : 'Register Account' }}</a></li>
-                <li><a routerLink="/preview">{{ langService.isRtl() ? 'استعراض الهيكلية والأنظمة' : 'Architecture Showcase' }}</a></li>
                 <li><a routerLink="/emergency">{{ langService.isRtl() ? 'طوارئ QR السريعة' : 'Emergency Rescue QR' }}</a></li>
               </ul>
             </div>

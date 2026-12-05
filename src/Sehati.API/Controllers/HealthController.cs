@@ -7,12 +7,10 @@ namespace Sehati.API.Controllers;
 [Route("api/[controller]")]
 public class HealthController : ControllerBase
 {
-    private readonly IWebHostEnvironment _environment;
     private readonly SehatiDbContext _dbContext;
 
-    public HealthController(IWebHostEnvironment environment, SehatiDbContext dbContext)
+    public HealthController(SehatiDbContext dbContext)
     {
-        _environment = environment;
         _dbContext = dbContext;
     }
 
@@ -54,7 +52,6 @@ public class HealthController : ControllerBase
         status,
         service = "Sehati.API",
         version = "1.0.0",
-        environment = _environment.EnvironmentName,
         timestampUtc = DateTime.UtcNow
     };
 }

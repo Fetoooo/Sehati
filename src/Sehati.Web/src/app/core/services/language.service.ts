@@ -99,8 +99,7 @@ export const APP_TRANSLATIONS: Translations = {
   receptionistDesk: { en: 'Reception Desk', ar: 'مكتب الاستقبال والدخول' },
   clinicManagement: { en: 'Clinic Management', ar: 'إدارة العيادة والمواعيد' },
   auditLog: { en: 'Security Audit Trail', ar: 'سجل العمليات والأمان' },
-  logout: { en: 'Sign Out', ar: 'تسجيل الخروج' },
-  architectureShowcase: { en: 'Architecture Showcase', ar: 'استعراض الهيكلية والأنظمة' }
+  logout: { en: 'Sign Out', ar: 'تسجيل الخروج' }
 };
 
 @Injectable({
