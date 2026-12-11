@@ -619,6 +619,11 @@ public class PatientService : IPatientService
         await _context.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<bool> IsPatientOwnerAsync(int patientId, int userId, CancellationToken cancellationToken = default)
+    {
+        return await _context.Patients.AnyAsync(p => p.PatientId == patientId && p.UserId == userId, cancellationToken);
+    }
+
     private async Task EnsurePatientExistsAsync(int patientId, CancellationToken cancellationToken)
     {
         var exists = await _context.Patients.AnyAsync(p => p.PatientId == patientId, cancellationToken);

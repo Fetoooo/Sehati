@@ -11,6 +11,7 @@ public interface IPatientService
     Task<IEnumerable<PatientDto>> SearchPatientsAsync(string query, CancellationToken cancellationToken = default);
     Task<PatientDto> CreatePatientAsync(CreatePatientDto dto, CancellationToken cancellationToken = default);
     Task<PatientDto> UpdatePatientAsync(int id, UpdatePatientDto dto, CancellationToken cancellationToken = default);
+    Task<bool> IsPatientOwnerAsync(int patientId, int userId, CancellationToken cancellationToken = default);
 
     // Allergies
     Task<IEnumerable<AllergyDto>> GetAllergiesAsync(int patientId, CancellationToken cancellationToken = default);

@@ -98,8 +98,25 @@ public class AuthService : IAuthService
             if (role.RoleName.Equals("Patient", StringComparison.OrdinalIgnoreCase))
             {
                 var currentYear = DateTime.UtcNow.Year;
-                var count = await _context.Patients.CountAsync(cancellationToken);
-                var nextSeq = count + 1;
+                var yearPrefix = $"SH-{currentYear}-";
+                var latestId = await _context.Patients
+                    .AsNoTracking()
+                    .Where(p => p.UnifiedPatientId.StartsWith(yearPrefix))
+                    .OrderByDescending(p => p.UnifiedPatientId)
+                    .Select(p => p.UnifiedPatientId)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+                var nextSeq = 1;
+                if (!string.IsNullOrEmpty(latestId) && latestId.Length > yearPrefix.Length
+                    && int.TryParse(latestId.Substring(yearPrefix.Length), out var maxSeq))
+                {
+                    nextSeq = maxSeq + 1;
+                }
+                else
+                {
+                    nextSeq = await _context.Patients.CountAsync(cancellationToken) + 1;
+                }
+
                 while (await _context.Patients.AnyAsync(p => p.UnifiedPatientId == _patientIdGenerator.GenerateId(nextSeq, currentYear), cancellationToken))
                 {
                     nextSeq++;

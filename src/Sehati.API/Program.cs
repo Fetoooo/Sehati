@@ -28,6 +28,7 @@ builder.Services.AddApplicationServices();
 // Register Infrastructure (DbContext & Persistence, Services)
 builder.Services.AddInfrastructureServices(builder.Configuration);
 builder.Services.AddHostedService<JwtSecretValidationHostedService>();
+builder.Services.AddHostedService<DatabaseWarmupHostedService>();
 
 // Add Controllers
 builder.Services.AddControllers()

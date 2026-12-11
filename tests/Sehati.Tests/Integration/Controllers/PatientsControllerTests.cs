@@ -344,4 +344,169 @@ public class PatientsControllerTests : IClassFixture<CustomWebApplicationFactory
         var delScanRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Delete, $"/api/v1/patients/{pid}/scans/{scan!.ScanId}", doctorToken));
         delScanRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
     }
+
+    [Fact]
+    public async Task Patient_CanManageOwnAllergies_AndCannotMutateAnotherPatientsAllergies()
+    {
+        // Register first patient
+        var reg1 = await _client.PostAsJsonAsync("/api/v1/auth/register", new RegisterDto
+        {
+            Email = $"patient1_{Guid.NewGuid():N}@sehati.com",
+            Password = Sehati.Tests.Common.TestAuthHelper.DefaultTestPassword,
+            Phone = "+2010" + Random.Shared.Next(10000000, 99999999),
+            FullName = "Own Allergy Patient",
+            RoleName = "Patient"
+        });
+        reg1.EnsureSuccessStatusCode();
+        var auth1 = await reg1.Content.ReadFromJsonAsync<TokenResponseDto>(JsonOptions);
+        var patient1Chart = await (await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/patients/unified/{auth1!.User.UnifiedPatientId}", auth1.AccessToken)))
+            .Content.ReadFromJsonAsync<PatientDetailDto>(JsonOptions);
+
+        // Register second patient
+        var reg2 = await _client.PostAsJsonAsync("/api/v1/auth/register", new RegisterDto
+        {
+            Email = $"patient2_{Guid.NewGuid():N}@sehati.com",
+            Password = Sehati.Tests.Common.TestAuthHelper.DefaultTestPassword,
+            Phone = "+2010" + Random.Shared.Next(10000000, 99999999),
+            FullName = "Other Patient",
+            RoleName = "Patient"
+        });
+        reg2.EnsureSuccessStatusCode();
+        var auth2 = await reg2.Content.ReadFromJsonAsync<TokenResponseDto>(JsonOptions);
+
+        // Patient 1 adds an allergy to their own chart
+        var ownAddRes = await _client.SendAsync(CreateAuthorizedRequest(
+            HttpMethod.Post,
+            $"/api/v1/patients/{patient1Chart!.PatientId}/allergies",
+            auth1.AccessToken,
+            new CreateAllergyDto { AllergyName = "Penicillin", Reaction = "Rash", Notes = "Moderate" }));
+        ownAddRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var createdAllergy = await ownAddRes.Content.ReadFromJsonAsync<AllergyDto>(JsonOptions);
+
+        // Re-fetching patient chart confirms allergy persisted
+        var reloadedChart = await (await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/patients/unified/{auth1.User.UnifiedPatientId}", auth1.AccessToken)))
+            .Content.ReadFromJsonAsync<PatientDetailDto>(JsonOptions);
+        reloadedChart!.Allergies.Should().Contain(a => a.AllergyName == "Penicillin" && a.Notes == "Moderate");
+
+        // Patient 2 is forbidden from modifying Patient 1's allergies
+        var otherAddRes = await _client.SendAsync(CreateAuthorizedRequest(
+            HttpMethod.Post,
+            $"/api/v1/patients/{patient1Chart.PatientId}/allergies",
+            auth2!.AccessToken,
+            new CreateAllergyDto { AllergyName = "Aspirin", Reaction = "Hives" }));
+        otherAddRes.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        // Patient 1 deletes their own allergy
+        var ownDelRes = await _client.SendAsync(CreateAuthorizedRequest(
+            HttpMethod.Delete,
+            $"/api/v1/patients/{patient1Chart.PatientId}/allergies/{createdAllergy!.AllergyId}",
+            auth1.AccessToken));
+        ownDelRes.StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
+
+    [Fact]
+    public async Task Patient_CanManageOwnProfileEmergencyMedicationsTestsAndScans_AndForbiddenForOthers()
+    {
+        var reg1 = await _client.PostAsJsonAsync("/api/v1/auth/register", new RegisterDto
+        {
+            Email = $"self1_{Guid.NewGuid():N}@sehati.com",
+            Password = Sehati.Tests.Common.TestAuthHelper.DefaultTestPassword,
+            Phone = "+2010" + Random.Shared.Next(10000000, 99999999),
+            FullName = "Self Service Patient",
+            RoleName = "Patient"
+        });
+        reg1.EnsureSuccessStatusCode();
+        var auth1 = await reg1.Content.ReadFromJsonAsync<TokenResponseDto>(JsonOptions);
+        var chart = await (await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/patients/unified/{auth1!.User.UnifiedPatientId}", auth1.AccessToken)))
+            .Content.ReadFromJsonAsync<PatientDetailDto>(JsonOptions);
+        var pid = chart!.PatientId;
+
+        var reg2 = await _client.PostAsJsonAsync("/api/v1/auth/register", new RegisterDto
+        {
+            Email = $"self2_{Guid.NewGuid():N}@sehati.com",
+            Password = Sehati.Tests.Common.TestAuthHelper.DefaultTestPassword,
+            Phone = "+2010" + Random.Shared.Next(10000000, 99999999),
+            FullName = "Other Patient Two",
+            RoleName = "Patient"
+        });
+        reg2.EnsureSuccessStatusCode();
+        var auth2 = await reg2.Content.ReadFromJsonAsync<TokenResponseDto>(JsonOptions);
+
+        // Update personal info (name & phone)
+        var newPhone = "010" + Random.Shared.Next(10000000, 99999999);
+        var updPatientRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Put, $"/api/v1/patients/{pid}", auth1.AccessToken, new UpdatePatientDto
+        {
+            FullName = "Updated Patient Name",
+            DateOfBirth = new DateOnly(1996, 2, 10),
+            Gender = Gender.Male,
+            Phone = newPhone
+        }));
+        updPatientRes.StatusCode.Should().Be(HttpStatusCode.OK);
+        var updatedPatient = await updPatientRes.Content.ReadFromJsonAsync<PatientDto>(JsonOptions);
+        updatedPatient!.FullName.Should().Be("Updated Patient Name");
+        updatedPatient.Phone.Should().Be(newPhone);
+
+        // Update emergency info (blood type, chronic notes, emergency contact)
+        var updEmRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Put, $"/api/v1/patients/{pid}/emergency-profile", auth1.AccessToken, new UpdateEmergencyProfileDto
+        {
+            BloodType = BloodType.OPositive,
+            EmergencyNotes = "Type 2 Diabetes, Mild Asthma",
+            EmergencyContactName = "Ahmed Adel",
+            EmergencyContactPhone = "01012345678"
+        }));
+        updEmRes.StatusCode.Should().Be(HttpStatusCode.OK);
+
+        // Add & delete Medication, Test, and Scan
+        var addMedRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/patients/{pid}/medications", auth1.AccessToken, new CreateMedicationDto
+        {
+            MedicationName = "Metformin 500mg",
+            Dosage = "1 tablet",
+            Frequency = "Twice daily",
+            StartDate = DateOnly.FromDateTime(DateTime.UtcNow)
+        }));
+        addMedRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var med = await addMedRes.Content.ReadFromJsonAsync<MedicationDto>(JsonOptions);
+
+        var addTestRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/patients/{pid}/tests", auth1.AccessToken, new CreateTestDto
+        {
+            TestName = "HbA1c",
+            TestDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            Result = "6.1%"
+        }));
+        addTestRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var test = await addTestRes.Content.ReadFromJsonAsync<TestDto>(JsonOptions);
+
+        var addScanRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Post, $"/api/v1/patients/{pid}/scans", auth1.AccessToken, new CreateScanDto
+        {
+            ScanType = "Chest X-Ray",
+            ScanDate = DateOnly.FromDateTime(DateTime.UtcNow),
+            Result = "Clear lungs"
+        }));
+        addScanRes.StatusCode.Should().Be(HttpStatusCode.Created);
+        var scan = await addScanRes.Content.ReadFromJsonAsync<ScanDto>(JsonOptions);
+
+        // Reload chart & emergency profile confirms everything persisted
+        var reloaded = await (await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Get, $"/api/v1/patients/unified/{auth1.User.UnifiedPatientId}", auth1.AccessToken)))
+            .Content.ReadFromJsonAsync<PatientDetailDto>(JsonOptions);
+        reloaded!.BloodType.Should().Be(BloodType.OPositive);
+        reloaded.EmergencyNotes.Should().Be("Type 2 Diabetes, Mild Asthma");
+        reloaded.EmergencyContactName.Should().Be("Ahmed Adel");
+        reloaded.Medications.Should().Contain(m => m.MedicationName == "Metformin 500mg");
+        reloaded.RecentTests.Should().Contain(t => t.TestName == "HbA1c");
+        reloaded.RecentScans.Should().Contain(s => s.ScanType == "Chest X-Ray");
+
+        // Patient 2 is forbidden from editing Patient 1
+        var forbiddenRes = await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Put, $"/api/v1/patients/{pid}/emergency-profile", auth2!.AccessToken, new UpdateEmergencyProfileDto
+        {
+            BloodType = BloodType.ABNegative,
+            EmergencyContactName = "Hacker",
+            EmergencyContactPhone = "01000000000"
+        }));
+        forbiddenRes.StatusCode.Should().Be(HttpStatusCode.Forbidden);
+
+        // Cleanup deletions by Patient 1
+        (await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Delete, $"/api/v1/patients/{pid}/medications/{med!.MedicationId}", auth1.AccessToken))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Delete, $"/api/v1/patients/{pid}/tests/{test!.TestId}", auth1.AccessToken))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+        (await _client.SendAsync(CreateAuthorizedRequest(HttpMethod.Delete, $"/api/v1/patients/{pid}/scans/{scan!.ScanId}", auth1.AccessToken))).StatusCode.Should().Be(HttpStatusCode.NoContent);
+    }
 }

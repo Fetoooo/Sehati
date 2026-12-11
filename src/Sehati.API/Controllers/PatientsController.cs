@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Sehati.Application.Common.Interfaces;
@@ -92,12 +93,18 @@ public class PatientsController : ControllerBase
     /// Updates patient demographic details.
     /// </summary>
     [HttpPut("{id:int}")]
-    [Authorize]
+    [Authorize(Roles = "Patient,Doctor,Receptionist,ClinicAdmin,SystemAdmin")]
     [ProducesResponseType(typeof(PatientDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdatePatient(int id, [FromBody] UpdatePatientDto dto, CancellationToken cancellationToken)
     {
+        if (!await CanMutatePatientRecordAsync(id, cancellationToken, allowReceptionist: true))
+        {
+            return Forbid();
+        }
+
         var patient = await _patientService.UpdatePatientAsync(id, dto, cancellationToken);
         return Ok(patient);
     }
@@ -114,24 +121,49 @@ public class PatientsController : ControllerBase
     }
 
     [HttpPost("{id:int}/allergies")]
-    [Authorize(Roles = "Doctor,ClinicAdmin,SystemAdmin")]
+    [Authorize(Roles = "Patient,Doctor,ClinicAdmin,SystemAdmin")]
     [ProducesResponseType(typeof(AllergyDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> AddAllergy(int id, [FromBody] CreateAllergyDto dto, CancellationToken cancellationToken)
     {
+        if (!await CanMutatePatientRecordAsync(id, cancellationToken))
+        {
+            return Forbid();
+        }
+
         var allergy = await _patientService.AddAllergyAsync(id, dto, cancellationToken);
         return StatusCode(StatusCodes.Status201Created, allergy);
     }
 
     [HttpDelete("{id:int}/allergies/{allergyId:int}")]
-    [Authorize(Roles = "Doctor,ClinicAdmin,SystemAdmin")]
+    [Authorize(Roles = "Patient,Doctor,ClinicAdmin,SystemAdmin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteAllergy(int id, int allergyId, CancellationToken cancellationToken)
     {
+        if (!await CanMutatePatientRecordAsync(id, cancellationToken))
+        {
+            return Forbid();
+        }
+
         await _patientService.DeleteAllergyAsync(id, allergyId, cancellationToken);
         return NoContent();
+    }
+
+    private async Task<bool> CanMutatePatientRecordAsync(int patientId, CancellationToken cancellationToken, bool allowReceptionist = false)
+    {
+        if (User.IsInRole("Doctor") || User.IsInRole("ClinicAdmin") || User.IsInRole("SystemAdmin")
+            || (allowReceptionist && User.IsInRole("Receptionist")))
+        {
+            return true;
+        }
+
+        var claim = User.FindFirstValue(ClaimTypes.NameIdentifier) ?? User.FindFirstValue("sub");
+        return int.TryParse(claim, out var userId)
+            && await _patientService.IsPatientOwnerAsync(patientId, userId, cancellationToken);
     }
 
     // Medications Sub-Resource
@@ -146,22 +178,34 @@ public class PatientsController : ControllerBase
     }
 
     [HttpPost("{id:int}/medications")]
-    [Authorize(Roles = "Doctor,ClinicAdmin,SystemAdmin")]
+    [Authorize(Roles = "Patient,Doctor,ClinicAdmin,SystemAdmin")]
     [ProducesResponseType(typeof(MedicationDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> AddMedication(int id, [FromBody] CreateMedicationDto dto, CancellationToken cancellationToken)
     {
+        if (!await CanMutatePatientRecordAsync(id, cancellationToken))
+        {
+            return Forbid();
+        }
+
         var medication = await _patientService.AddMedicationAsync(id, dto, cancellationToken);
         return StatusCode(StatusCodes.Status201Created, medication);
     }
 
     [HttpDelete("{id:int}/medications/{medicationId:int}")]
-    [Authorize(Roles = "Doctor,ClinicAdmin,SystemAdmin")]
+    [Authorize(Roles = "Patient,Doctor,ClinicAdmin,SystemAdmin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteMedication(int id, int medicationId, CancellationToken cancellationToken)
     {
+        if (!await CanMutatePatientRecordAsync(id, cancellationToken))
+        {
+            return Forbid();
+        }
+
         await _patientService.DeleteMedicationAsync(id, medicationId, cancellationToken);
         return NoContent();
     }
@@ -178,22 +222,34 @@ public class PatientsController : ControllerBase
     }
 
     [HttpPost("{id:int}/tests")]
-    [Authorize(Roles = "Doctor,ClinicAdmin,SystemAdmin,Receptionist")]
+    [Authorize(Roles = "Patient,Doctor,ClinicAdmin,SystemAdmin,Receptionist")]
     [ProducesResponseType(typeof(TestDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> AddTest(int id, [FromBody] CreateTestDto dto, CancellationToken cancellationToken)
     {
+        if (!await CanMutatePatientRecordAsync(id, cancellationToken, allowReceptionist: true))
+        {
+            return Forbid();
+        }
+
         var test = await _patientService.AddTestAsync(id, dto, cancellationToken);
         return StatusCode(StatusCodes.Status201Created, test);
     }
 
     [HttpDelete("{id:int}/tests/{testId:int}")]
-    [Authorize(Roles = "Doctor,ClinicAdmin,SystemAdmin")]
+    [Authorize(Roles = "Patient,Doctor,ClinicAdmin,SystemAdmin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteTest(int id, int testId, CancellationToken cancellationToken)
     {
+        if (!await CanMutatePatientRecordAsync(id, cancellationToken))
+        {
+            return Forbid();
+        }
+
         await _patientService.DeleteTestAsync(id, testId, cancellationToken);
         return NoContent();
     }
@@ -210,34 +266,52 @@ public class PatientsController : ControllerBase
     }
 
     [HttpPost("{id:int}/scans")]
-    [Authorize(Roles = "Doctor,ClinicAdmin,SystemAdmin,Receptionist")]
+    [Authorize(Roles = "Patient,Doctor,ClinicAdmin,SystemAdmin,Receptionist")]
     [ProducesResponseType(typeof(ScanDto), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> AddScan(int id, [FromBody] CreateScanDto dto, CancellationToken cancellationToken)
     {
+        if (!await CanMutatePatientRecordAsync(id, cancellationToken, allowReceptionist: true))
+        {
+            return Forbid();
+        }
+
         var scan = await _patientService.AddScanAsync(id, dto, cancellationToken);
         return StatusCode(StatusCodes.Status201Created, scan);
     }
 
     [HttpDelete("{id:int}/scans/{scanId:int}")]
-    [Authorize(Roles = "Doctor,ClinicAdmin,SystemAdmin")]
+    [Authorize(Roles = "Patient,Doctor,ClinicAdmin,SystemAdmin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteScan(int id, int scanId, CancellationToken cancellationToken)
     {
+        if (!await CanMutatePatientRecordAsync(id, cancellationToken))
+        {
+            return Forbid();
+        }
+
         await _patientService.DeleteScanAsync(id, scanId, cancellationToken);
         return NoContent();
     }
 
     // Emergency Profile Update
     [HttpPut("{id:int}/emergency-profile")]
-    [Authorize]
+    [Authorize(Roles = "Patient,Doctor,ClinicAdmin,SystemAdmin")]
     [ProducesResponseType(typeof(EmergencyProfileDto), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> UpdateEmergencyProfile(int id, [FromBody] UpdateEmergencyProfileDto dto, CancellationToken cancellationToken)
     {
+        if (!await CanMutatePatientRecordAsync(id, cancellationToken))
+        {
+            return Forbid();
+        }
+
         var profile = await _emergencyService.UpdateEmergencyProfileAsync(id, dto, cancellationToken);
         return Ok(profile);
     }
