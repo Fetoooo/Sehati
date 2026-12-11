@@ -10,7 +10,6 @@
 [![Angular](https://img.shields.io/badge/Angular-22-DD0031?style=for-the-badge&logo=angular&logoColor=white)](https://angular.dev/)
 [![SQL Server](https://img.shields.io/badge/SQL%20Server-2022-CC2927?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/en-us/sql-server)
 [![EF Core](https://img.shields.io/badge/EF%20Core-10.0-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://learn.microsoft.com/en-us/ef/core/)
-[![License](https://img.shields.io/badge/License-Private-gray?style=for-the-badge)](LICENSE)
 
 </div>
 
@@ -21,6 +20,7 @@
 - [Project Overview](#project-overview)
 - [The Problem](#the-problem)
 - [The Solution](#the-solution)
+- [Platform Showcase](#platform-showcase)
 - [Key Features](#key-features)
 - [Technology Stack](#technology-stack)
 - [Architecture Overview](#architecture-overview)
@@ -73,6 +73,29 @@ Sehati bridges the communication gap between independent healthcare providers by
 
 ---
 
+## Platform Showcase
+
+<div align="center">
+
+| Arabic RTL Landing Hero | Connected Healthcare Ecosystem |
+|:---:|:---:|
+| ![Arabic RTL Landing Hero](docs/screenshots/landing-hero-ar.jpg) | ![Connected Healthcare Ecosystem](docs/screenshots/ecosystem-showcase-ar.jpg) |
+| *Unified Patient ID hero showcase with interactive Smart Health Passport & Emergency QR tabs* | *Role-based entry cards with AES-256 Zero-Trust and instant emergency access highlights* |
+
+| Public Emergency QR Lookup | Patient Portal Dashboard |
+|:---:|:---:|
+| ![Public Emergency QR Lookup](docs/screenshots/emergency-lookup-ar.jpg) | ![Patient Portal Dashboard](docs/screenshots/patient-dashboard-ar.jpg) |
+| *Direct emergency lookup portal (`/emergency-lookup`) by Unified ID (`SH-YYYY-XXXXXX`)* | *Role-isolated topbar navigation replacing bulky sidebars with unified quick actions* |
+
+| Unified Medical Passport | Scannable Emergency QR Card |
+|:---:|:---:|
+| ![Unified Medical Passport](docs/screenshots/medical-passport-ar.jpg) | ![Scannable Emergency QR Card](docs/screenshots/emergency-card-ar.png) |
+| *Interactive allergies, medications, labs, imaging, chronic notes, ICE contact, and profile editor* | *Live scannable QR emergency card displaying blood type, critical allergies, ICE call link, and downloads* |
+
+</div>
+
+---
+
 ## Key Features
 
 ### Core Platform (MVP)
@@ -88,10 +111,13 @@ Sehati bridges the communication gap between independent healthcare providers by
 - **Immutable Audit Logging** — Every data access event is recorded for compliance
 
 ### Recent Website & Platform Updates
-- **Frontend & Public Hardening** — Angular 22 standalone architecture with lazy-loaded role portals, bilingual English/Arabic RTL support, Light/Dark themes, and removal of the internal `/preview` architecture/schema showcase and UI environment/version disclosures from public and dashboard views.
+- **Arabic-First RTL Experience & Redesigned Landing/Auth** — Set Arabic (`ar` / RTL) as the default interface language with instant `AR`/`EN` switching and Light/Dark themes; redesigned the Landing Hero, Connected Ecosystem CTA showcase, Login/Register split workspace (including Forgot Password flow and single eye password toggle), and added dedicated public routes (`/emergency-lookup`, `/privacy`, `/terms`, `/support`).
+- **Role-Isolated Topbar Navigation & Patient Passport CRUD** — Replaced the space-consuming sidebar with a unified, role-isolated topbar; enabled full patient-owned CRUD on allergies, medications, lab tests, imaging scans, profile demographics, chronic notes, and ICE emergency contacts (`CanMutatePatientRecordAsync` ownership checks); generated unique scannable emergency QR codes (`/emergency-public/:id`) with PNG download and copy links.
+- **Persistent Clinical Queues & Fast Registration** — Persisted Receptionist Desk and Doctor Queue status transitions (`Confirmed`, `InConsultation`, `Completed`) to SQL Server, localized real clinic/doctor names, and reduced cold-start registration latency with `DatabaseWarmupHostedService` and `O(1)` latest `SH-YYYY-XXXXXX` ID sequence lookup.
+- **Responsive Design Across All Viewports** — Updated global design tokens, public/auth shells, portals, forms, modals, and tables to adapt cleanly across mobile (`320px–430px`), tablet (`768px–1024px`), and desktop/ultra-wide (`1366px–1920px+`) screens.
 - **Clinical & Consent Persistence** — End-to-end backend/frontend integration for patient consent grant/revoke with record ownership enforcement, patient-scoped appointment booking/cancellation, and doctor encounter visit/diagnosis persistence.
 - **API Security & Reliability** — Startup 32+ byte JWT secret validation (`JwtSecretValidationHostedService`), security headers middleware, fixed-window rate limiting (`auth-policy` and global limiter), and `/api/health`, `/api/health/live`, and `/api/health/ready` probes without exposing environment names.
-- **Testing & CI/CD** — 177 backend xUnit unit/integration tests, 34 Angular unit tests, Playwright E2E browser checks (`src/Sehati.Web/e2e/`), and GitHub Actions CI (`.github/workflows/ci.yml`).
+- **Testing & CI/CD** — Backend xUnit unit/integration test suite, Angular unit tests, Playwright E2E browser checks (`src/Sehati.Web/e2e/`), and GitHub Actions CI (`.github/workflows/ci.yml`).
 - **Deployment & Database Tooling** — Dockerfiles + `docker-compose.yml` (Nginx reverse proxy to internal API), Azure Container Apps & Azure SQL Bicep templates (`infra/azure/`), and idempotent SQL deployment/verification scripts (`infra/sql/`).
 
 ### Future Releases (Out of MVP Scope)
@@ -184,6 +210,7 @@ Sehati/
 ├── .github/workflows/                 # GitHub Actions CI pipeline (ci.yml)
 ├── docs/                              # Project documentation
 │   ├── original/                      # Original documentation & presentations
+│   ├── screenshots/                   # Arabic RTL UI showcase screenshots
 │   ├── DEPLOYMENT.md                  # Docker, Azure & production DB migration guide
 │   ├── PROJECT_ROADMAP.md             # Development roadmap
 │   ├── PROJECT_ARCHITECTURE.md        # Technical architecture
