@@ -1,7 +1,7 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { AuthService } from '../services/auth.service';
-import { UserRole } from '../models/auth.models';
+import { UserRole, resolveRoleHomeRoute } from '../models/auth.models';
 
 export const roleGuard: CanActivateFn = (route) => {
   const authService = inject(AuthService);
@@ -17,8 +17,8 @@ export const roleGuard: CanActivateFn = (route) => {
     return true;
   }
 
-  // Not authorized for this role
-  router.navigate(['/dashboard']);
+  const currentRole = typeof authService.userRole === 'function' ? authService.userRole() : null;
+  router.navigate([resolveRoleHomeRoute(currentRole)]);
   return false;
 };
 

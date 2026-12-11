@@ -60,3 +60,20 @@ export interface ApiErrorResponse {
   errors?: Record<string, string[]>;
   status?: number;
 }
+
+export function resolveRoleHomeRoute(role?: UserRole | string | null): string {
+  switch ((role ?? '').toString().toLowerCase()) {
+    case 'doctor':
+      return '/doctor/queue';
+    case 'receptionist':
+      return '/receptionist';
+    case 'clinicadmin':
+      return '/clinic/admin';
+    case 'systemadmin':
+    case 'admin':
+      return '/admin/audit';
+    case 'patient':
+    default:
+      return '/dashboard';
+  }
+}

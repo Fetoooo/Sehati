@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { ThemeService } from '../../core/services/theme.service';
 import { LanguageService } from '../../core/services/language.service';
 import { AuthService } from '../../core/services/auth.service';
+import { UserRole, resolveRoleHomeRoute } from '../../core/models/auth.models';
 
 interface FaqItem {
   qEn: string;
@@ -53,9 +54,8 @@ interface PersonaRole {
             </div>
           </a>
 
-          <!-- Navigation Links (Streamlined with Dropdown) -->
+          <!-- Navigation Links (Clean Minimal Top Nav) -->
           <nav class="nav-menu">
-            <a href="#hero" class="nav-link">{{ langService.isRtl() ? 'نظرة عامة' : 'Overview' }}</a>
             <a href="#capabilities" class="nav-link">{{ langService.isRtl() ? 'المميزات' : 'Capabilities' }}</a>
 
             <!-- Combined Explore Dropdown -->
@@ -104,46 +104,86 @@ interface PersonaRole {
             </div>
           </nav>
 
-          <!-- Navigation Actions -->
+          <!-- Navigation Actions (Consolidated Minimal Controls) -->
           <div class="nav-actions">
-            <!-- Theme Toggle Button -->
-            <button
-              type="button"
-              class="icon-action-btn"
-              (click)="themeService.toggleTheme()"
-              [title]="themeService.isDark() ? (langService.isRtl() ? 'الوضع النهاري' : 'Light Mode') : (langService.isRtl() ? 'الوضع الليلي' : 'Dark Mode')"
+            <!-- Combined Preferences Menu (Theme + Language in one trigger) -->
+            <div class="nav-dropdown-wrapper prefs-wrapper" [class.open]="isPrefsMenuOpen">
+              <button
+                type="button"
+                class="prefs-trigger-btn"
+                (click)="togglePrefsMenu($event)"
+                [title]="langService.isRtl() ? 'اللغة والمظهر' : 'Language & Theme'"
+                [attr.aria-expanded]="isPrefsMenuOpen"
               >
-              <span class="material-symbols-outlined">
-                {{ themeService.isDark() ? 'light_mode' : 'dark_mode' }}
-              </span>
-            </button>
+                <span class="material-symbols-outlined">tune</span>
+                <span class="prefs-code">{{ langService.currentLang() === 'en' ? 'EN' : 'AR' }}</span>
+              </button>
 
-            <!-- Language Switcher -->
-            <button
-              type="button"
-              class="lang-action-btn"
-              (click)="langService.toggleLanguage()"
-              >
-              <span class="material-symbols-outlined">translate</span>
-              <span>{{ langService.currentLang() === 'en' ? 'العربية' : 'English' }}</span>
-            </button>
+              <div class="nav-dropdown-menu prefs-dropdown" [class.show]="isPrefsMenuOpen" (click)="$event.stopPropagation()">
+                <button type="button" class="dropdown-item pref-item-btn" (click)="themeService.toggleTheme()">
+                  <div class="dropdown-item-icon teal">
+                    <span class="material-symbols-outlined">{{ themeService.isDark() ? 'light_mode' : 'dark_mode' }}</span>
+                  </div>
+                  <div class="dropdown-item-text">
+                    <strong class="item-title">{{ themeService.isDark()
+                      ? (langService.isRtl() ? 'الوضع الفاتح' : 'Light Theme')
+                      : (langService.isRtl() ? 'الوضع الليلي' : 'Dark Theme') }}</strong>
+                  </div>
+                </button>
+                <button type="button" class="dropdown-item pref-item-btn" (click)="langService.toggleLanguage()">
+                  <div class="dropdown-item-icon blue">
+                    <span class="material-symbols-outlined">translate</span>
+                  </div>
+                  <div class="dropdown-item-text">
+                    <strong class="item-title">{{ langService.currentLang() === 'en' ? 'العربية' : 'English' }}</strong>
+                  </div>
+                </button>
+              </div>
+            </div>
 
             <!-- Auth Buttons -->
             @if (!authService.isAuthenticated()) {
               <a routerLink="/auth/login" class="login-text-btn">
-                {{ langService.isRtl() ? 'تسجيل الدخول' : 'Sign In' }}
+                {{ langService.isRtl() ? 'دخول' : 'Sign In' }}
               </a>
               <a routerLink="/auth/register" class="join-pill-btn">
-                <span>{{ langService.isRtl() ? 'أنشئ حسابك' : 'Get Started' }}</span>
+                <span>{{ langService.isRtl() ? 'ابدأ الآن' : 'Get Started' }}</span>
                 <span class="material-symbols-outlined flip-rtl">arrow_forward</span>
               </a>
             } @else {
-              <a routerLink="/dashboard" class="join-pill-btn dashboard-pill">
-                <span class="material-symbols-outlined">space_dashboard</span>
-                <span>{{ langService.isRtl() ? 'لوحة التحكم' : 'Dashboard' }}</span>
-              </a>
-            }
+              <div class="nav-dropdown-wrapper account-nav-wrapper" [class.open]="isLandingAccountOpen">
+                <button
+                  type="button"
+                  class="join-pill-btn dashboard-pill"
+                  (click)="toggleLandingAccount($event)"
+                >
+                  <span class="nav-avatar-badge">{{ getUserInitials() }}</span>
+                  <span>{{ langService.isRtl() ? 'بوابتي' : 'Workspace' }}</span>
+                  <span class="material-symbols-outlined">expand_more</span>
+                </button>
 
+                <div class="nav-dropdown-menu prefs-dropdown" [class.show]="isLandingAccountOpen" (click)="$event.stopPropagation()">
+                  <a [routerLink]="getWorkspaceRoute()" class="dropdown-item" (click)="isLandingAccountOpen = false">
+                    <div class="dropdown-item-icon teal">
+                      <span class="material-symbols-outlined">space_dashboard</span>
+                    </div>
+                    <div class="dropdown-item-text">
+                      <strong class="item-title">{{ langService.isRtl() ? 'فتح بوابتي' : 'Open Workspace' }}</strong>
+                      <span class="item-desc">{{ authService.currentUser()?.fullName }}</span>
+                    </div>
+                  </a>
+                  <div class="dropdown-divider"></div>
+                  <button type="button" class="dropdown-item pref-item-btn" (click)="authService.logout(); isLandingAccountOpen = false">
+                    <div class="dropdown-item-icon amber">
+                      <span class="material-symbols-outlined">logout</span>
+                    </div>
+                    <div class="dropdown-item-text">
+                      <strong class="item-title">{{ langService.t('logout') }}</strong>
+                    </div>
+                  </button>
+                </div>
+              </div>
+            }
 
             <!-- Mobile Hamburger Toggle -->
             <button
@@ -184,9 +224,12 @@ interface PersonaRole {
                 </a>
               }
               @if (authService.isAuthenticated()) {
-                <a routerLink="/dashboard" class="btn-drawer-solid" (click)="isMobileMenuOpen = false">
-                  {{ langService.isRtl() ? 'الانتقال إلى لوحة التحكم' : 'Go to Dashboard' }}
+                <a [routerLink]="getWorkspaceRoute()" class="btn-drawer-solid" (click)="isMobileMenuOpen = false">
+                  {{ langService.isRtl() ? 'الانتقال إلى بوابتي' : 'Open Workspace' }}
                 </a>
+                <button type="button" class="btn-drawer-outline" (click)="authService.logout(); isMobileMenuOpen = false">
+                  {{ langService.t('logout') }}
+                </button>
               }
             </div>
           </div>
@@ -221,17 +264,31 @@ interface PersonaRole {
               : 'Sehati terminates fragmented paper records by unifying hospitals, clinics, pathology labs, and emergency dispatch under one lifelong digital health passport with patient-governed privacy.' }}
             </p>
 
-            <!-- Dual CTAs -->
+            <!-- Dual CTAs (Auth-Aware) -->
             <div class="hero-cta-wrapper">
-              <a routerLink="/auth/register" class="btn-hero-primary">
-                <span>{{ langService.isRtl() ? 'إصدار جوازك الطبي الموحد' : 'Claim Your Health Passport' }}</span>
-                <span class="material-symbols-outlined flip-rtl">arrow_forward</span>
-              </a>
+              @if (!authService.isAuthenticated()) {
+                <a routerLink="/auth/register" class="btn-hero-primary">
+                  <span>{{ langService.isRtl() ? 'إصدار جوازك الطبي الموحد' : 'Claim Your Health Passport' }}</span>
+                  <span class="material-symbols-outlined flip-rtl">arrow_forward</span>
+                </a>
 
-              <a href="#how-it-works" class="btn-hero-secondary">
-                <span class="material-symbols-outlined">route</span>
-                <span>{{ langService.isRtl() ? 'كيف تعمل المنظومة' : 'How It Works' }}</span>
-              </a>
+                <a routerLink="/auth/login" class="btn-hero-secondary">
+                  <span class="material-symbols-outlined">login</span>
+                  <span>{{ langService.isRtl() ? 'تسجيل الدخول' : 'Sign In' }}</span>
+                </a>
+              } @else {
+                <a [routerLink]="getWorkspaceRoute()" class="btn-hero-primary">
+                  <span class="material-symbols-outlined">space_dashboard</span>
+                  <span>{{ langService.isRtl() ? 'الانتقال إلى بوابتي' : 'Open My Workspace' }}</span>
+                </a>
+
+                <a [routerLink]="isPatientUser() ? '/passport' : '/emergency-lookup'" class="btn-hero-secondary">
+                  <span class="material-symbols-outlined">{{ isPatientUser() ? 'badge' : 'emergency' }}</span>
+                  <span>{{ isPatientUser()
+                    ? (langService.isRtl() ? 'جوازي الطبي الموحد' : 'My Health Passport')
+                    : (langService.isRtl() ? 'استعلام طوارئ QR' : 'Emergency QR Lookup') }}</span>
+                </a>
+              }
             </div>
 
             <!-- Structured Trust Metrics Bar (Neat, Solid, Not Overlapping) -->
@@ -400,7 +457,7 @@ interface PersonaRole {
                 <div class="terminal-screen">
                   <div class="rx-header-banner">
                     <div>
-                      <span class="rx-doc-name">Dr. Sarah Samir Hassan</span>
+                      <span class="rx-doc-name">Dr. Karim El-Shazly</span>
                       <span class="rx-doc-spec">{{ langService.isRtl() ? 'استشاري الباطنة والجهاز الهضمي' : 'Consultant Internal Medicine' }}</span>
                     </div>
                     <span class="rx-pill-tag">VERIFIED E-RX</span>
@@ -477,7 +534,7 @@ interface PersonaRole {
 
           <!-- Role Selector Navigation Tabs -->
           <div class="roles-nav-bar">
-            @for (role of rolesList; track role) {
+            @for (role of rolesList; track role.id) {
               <button
                 type="button"
                 class="role-pill-btn"
@@ -504,7 +561,7 @@ interface PersonaRole {
               <p class="console-desc">{{ langService.isRtl() ? selectedRole.descAr : selectedRole.descEn }}</p>
 
               <div class="console-bullets-list">
-                @for (f of (langService.isRtl() ? selectedRole.featuresAr : selectedRole.featuresEn); track f) {
+                @for (f of (langService.isRtl() ? selectedRole.featuresAr : selectedRole.featuresEn); track $index) {
                   <div class="bullet-row">
                     <span class="material-symbols-outlined check-mark" [style.color]="selectedRole.color">check_circle</span>
                     <span>{{ f }}</span>
@@ -718,7 +775,7 @@ interface PersonaRole {
           </div>
 
           <div class="faq-accordion-list">
-            @for (item of faqList; track item; let i = $index) {
+            @for (item of faqList; track item.qEn; let i = $index) {
               <div
                 class="faq-card-item"
                 [class.open]="item.open"
@@ -742,29 +799,116 @@ interface PersonaRole {
       </section>
 
       <!-- ================================================================= -->
-      <!-- CALL TO ACTION BANNER                                             -->
+      <!-- CREATIVE CLINICAL ECOSYSTEM LAUNCHPAD (REPLACES GENERIC CTA BOX)  -->
       <!-- ================================================================= -->
       <section class="cta-banner-section">
         <div class="section-container">
-          <div class="cta-modern-box">
-            <div class="cta-inner-content">
-              <span class="cta-mini-tag">{{ langService.isRtl() ? 'رعاية صحية موحدة' : 'SMART HEALTHCARE' }}</span>
-              <h2 class="cta-main-title">
-                {{ langService.isRtl() ? 'هل أنت مستعد لتجربة مستقبل الرعاية الصحية في مصر؟' : 'Ready to Experience the Future of Unified Healthcare?' }}
+          <div class="cta-creative-showcase">
+            <!-- Left/Start Content Column -->
+            <div class="cta-showcase-copy">
+              <div class="cta-status-pill">
+                <span class="status-pulse"></span>
+                <span>
+                  @if (authService.isAuthenticated()) {
+                    {{ langService.isRtl() ? 'جلستك متصلة ومؤمنة الآن • ' + (authService.currentUser()?.fullName || '') : 'Authenticated Session Active • ' + (authService.currentUser()?.fullName || '') }}
+                  } @else {
+                    {{ langService.isRtl() ? 'منظومة صحية وطنية مترابطة • مصر 2026' : 'Connected National Health Cloud • Egypt 2026' }}
+                  }
+                </span>
+              </div>
+
+              <h2 class="cta-showcase-title">
+                @if (authService.isAuthenticated()) {
+                  {{ langService.isRtl() ? 'جوازك الصحي الموحد جاهز بين يديك في أي وقت' : 'Your Unified Health Passport Is Connected & Ready' }}
+                } @else {
+                  {{ langService.isRtl() ? 'سجل طبي واحد يرافقك في كل عيادة وطوارئ' : 'One Lifelong Health Identity Across Every Clinic & ER' }}
+                }
               </h2>
-              <p class="cta-subtext">
+
+              <p class="cta-showcase-desc">
                 {{ langService.isRtl()
-                ? 'انضم الآن إلى منظومة صحتي واستمتع بسجل طبي موحد مدى الحياة تحت أمان كامل وبدون أوراق.'
-                : 'Join thousands of citizens and accredited healthcare providers under one unified medical cloud.' }}
+                  ? 'لا أوراق ضائعة، لا تحاليل مكررة، وتحكم لحظي كامل في أذونات اطلاع الأطباء على ملفك.'
+                  : 'Zero lost paper files, zero duplicate lab tests, and real-time consent control over who views your medical timeline.' }}
               </p>
-              <div class="cta-buttons-row">
-                <a routerLink="/auth/register" class="btn-cta-primary">
-                  <span>{{ langService.isRtl() ? 'أنشئ حسابك مجاناً الآن' : 'Create Your Free Account' }}</span>
-                  <span class="material-symbols-outlined flip-rtl">arrow_forward</span>
-                </a>
-                <a routerLink="/auth/login" class="btn-cta-secondary">
-                  <span>{{ langService.isRtl() ? 'تسجيل الدخول' : 'Sign In' }}</span>
-                </a>
+
+              <div class="cta-proof-strip">
+                <span class="proof-chip">
+                  <span class="material-symbols-outlined">badge</span>
+                  <span>SH-YYYY-NNNNNN</span>
+                </span>
+                <span class="proof-chip">
+                  <span class="material-symbols-outlined">verified_user</span>
+                  <span>AES-256 Zero-Trust</span>
+                </span>
+                <span class="proof-chip">
+                  <span class="material-symbols-outlined">emergency</span>
+                  <span>{{ langService.isRtl() ? 'طوارئ &lt; 2 ثانية' : '&lt; 2s ER Retrieval' }}</span>
+                </span>
+              </div>
+
+              <div class="cta-showcase-actions">
+                @if (!authService.isAuthenticated()) {
+                  <a routerLink="/auth/register" class="btn-showcase-primary">
+                    <span>{{ langService.isRtl() ? 'إصدار جوازك الصحي مجاناً' : 'Create Your Free Passport' }}</span>
+                    <span class="material-symbols-outlined flip-rtl">arrow_forward</span>
+                  </a>
+                  <a routerLink="/auth/login" class="btn-showcase-secondary">
+                    <span class="material-symbols-outlined">login</span>
+                    <span>{{ langService.isRtl() ? 'تسجيل الدخول' : 'Sign In' }}</span>
+                  </a>
+                } @else {
+                  <a [routerLink]="getWorkspaceRoute()" class="btn-showcase-primary">
+                    <span class="material-symbols-outlined">space_dashboard</span>
+                    <span>{{ langService.isRtl() ? 'الانتقال إلى بوابتي' : 'Open Workspace' }}</span>
+                  </a>
+                  <button type="button" class="btn-showcase-secondary" (click)="authService.logout()">
+                    <span class="material-symbols-outlined">logout</span>
+                    <span>{{ langService.t('logout') }}</span>
+                  </button>
+                }
+              </div>
+            </div>
+
+            <!-- Right/End Interactive Ecosystem Preview Card -->
+            <div class="cta-showcase-visual">
+              <div class="eco-glass-card">
+                <div class="eco-card-top">
+                  <div class="eco-id-badge">
+                    <span class="material-symbols-outlined">qr_code_2</span>
+                    <span class="font-mono">SH-2026-000101</span>
+                  </div>
+                  <span class="eco-live-tag">{{ langService.isRtl() ? 'موافقة موثقة' : 'Consent Verified' }}</span>
+                </div>
+
+                <div class="eco-vitals-mini">
+                  <div class="eco-mini-box">
+                    <span class="mini-label">{{ langService.isRtl() ? 'الحماية' : 'Encryption' }}</span>
+                    <strong>AES-256</strong>
+                  </div>
+                  <div class="eco-mini-box">
+                    <span class="mini-label">{{ langService.isRtl() ? 'البوابات' : 'Portals' }}</span>
+                    <strong>{{ langService.isRtl() ? '5 أدوار' : '5 Roles' }}</strong>
+                  </div>
+                  <div class="eco-mini-box alert">
+                    <span class="mini-label">{{ langService.isRtl() ? 'الطوارئ' : 'ER QR' }}</span>
+                    <strong>&lt; 2s</strong>
+                  </div>
+                </div>
+
+                <div class="eco-quick-routes">
+                  <a routerLink="/passport" class="eco-route-pill">
+                    <span class="material-symbols-outlined">personal_injury</span>
+                    <span>{{ langService.isRtl() ? 'جواز المريض' : 'Passport' }}</span>
+                  </a>
+                  <a routerLink="/doctor/queue" class="eco-route-pill">
+                    <span class="material-symbols-outlined">stethoscope</span>
+                    <span>{{ langService.isRtl() ? 'بوابة الطبيب' : 'Doctor' }}</span>
+                  </a>
+                  <a [routerLink]="authService.isAuthenticated() ? '/emergency' : '/emergency-lookup'" class="eco-route-pill danger">
+                    <span class="material-symbols-outlined">emergency</span>
+                    <span>{{ langService.isRtl() ? 'طوارئ QR' : 'ER QR' }}</span>
+                  </a>
+                </div>
               </div>
             </div>
           </div>
@@ -772,7 +916,7 @@ interface PersonaRole {
       </section>
 
       <!-- ================================================================= -->
-      <!-- FOOTER (NO GITHUB LINK, CLEAN ENTERPRISE STRUCTURE)               -->
+      <!-- FOOTER (EVERY LINK ROUTED TO REAL PAGES)                          -->
       <!-- ================================================================= -->
       <footer class="landing-footer">
         <div class="footer-container">
@@ -796,36 +940,39 @@ interface PersonaRole {
               </div>
             </div>
 
-            <!-- Portals Column -->
+            <!-- Portals Column (Focused, Non-Redundant) -->
             <div class="footer-col-links">
               <h4>{{ langService.isRtl() ? 'بوابات النظام' : 'Portals' }}</h4>
               <ul>
-                <li><a routerLink="/passport">{{ langService.isRtl() ? 'جواز صحتي الطبي' : 'Patient Passport' }}</a></li>
-                <li><a routerLink="/doctor/queue">{{ langService.isRtl() ? 'عيادة الطبيب والروشتة' : 'Doctor Consultation' }}</a></li>
-                <li><a routerLink="/receptionist">{{ langService.isRtl() ? 'مكتب الاستقبال والطوابير' : 'Reception Desk' }}</a></li>
-                <li><a routerLink="/clinic/admin">{{ langService.isRtl() ? 'إدارة المنشأة والعيادة' : 'Clinic Admin' }}</a></li>
-                <li><a routerLink="/admin/audit">{{ langService.isRtl() ? 'سجل العمليات الأمني' : 'Security Audit Trail' }}</a></li>
+                @for (portal of getFooterPortals(); track portal.route) {
+                  <li><a [routerLink]="portal.route">{{ langService.isRtl() ? portal.labelAr : portal.labelEn }}</a></li>
+                }
               </ul>
             </div>
 
-            <!-- Quick Links -->
+            <!-- Quick Links (Auth-Aware) -->
             <div class="footer-col-links">
               <h4>{{ langService.isRtl() ? 'خدمات سريعة' : 'Quick Access' }}</h4>
               <ul>
-                <li><a routerLink="/auth/login">{{ langService.isRtl() ? 'تسجيل الدخول' : 'Sign In' }}</a></li>
-                <li><a routerLink="/auth/register">{{ langService.isRtl() ? 'إنشاء حساب جديد' : 'Register Account' }}</a></li>
-                <li><a routerLink="/emergency">{{ langService.isRtl() ? 'طوارئ QR السريعة' : 'Emergency Rescue QR' }}</a></li>
+                @if (!authService.isAuthenticated()) {
+                  <li><a routerLink="/auth/login">{{ langService.isRtl() ? 'تسجيل الدخول' : 'Sign In' }}</a></li>
+                  <li><a routerLink="/auth/register">{{ langService.isRtl() ? 'إنشاء حساب جديد' : 'Register Account' }}</a></li>
+                } @else {
+                  <li><a [routerLink]="getWorkspaceRoute()">{{ langService.isRtl() ? 'بوابتي' : 'Workspace' }}</a></li>
+                  <li><button type="button" class="footer-link-btn" (click)="authService.logout()">{{ langService.t('logout') }}</button></li>
+                }
+                <li><a [routerLink]="isPatientUser() ? '/emergency' : '/emergency-lookup'">{{ langService.isRtl() ? 'طوارئ QR السريعة' : 'Emergency Rescue QR' }}</a></li>
               </ul>
             </div>
 
-            <!-- Legal & Support (Replaces GitHub) -->
+            <!-- Legal & Support -->
             <div class="footer-col-links">
               <h4>{{ langService.isRtl() ? 'الدعم والخصوصية' : 'Legal & Support' }}</h4>
               <ul>
                 <li><a href="#faq">{{ langService.isRtl() ? 'الأسئلة الشائعة' : 'FAQ' }}</a></li>
-                <li><a href="#hero">{{ langService.isRtl() ? 'سياسة الخصوصية وأمان البيانات' : 'Privacy Policy' }}</a></li>
-                <li><a href="#hero">{{ langService.isRtl() ? 'الشروط والأحكام' : 'Terms of Service' }}</a></li>
-                <li><a href="#hero">{{ langService.isRtl() ? 'مركز المساعدة والدعم الفني' : 'Help & Support' }}</a></li>
+                <li><a routerLink="/privacy">{{ langService.isRtl() ? 'سياسة الخصوصية وأمان البيانات' : 'Privacy Policy' }}</a></li>
+                <li><a routerLink="/terms">{{ langService.isRtl() ? 'الشروط والأحكام' : 'Terms of Service' }}</a></li>
+                <li><a routerLink="/support">{{ langService.isRtl() ? 'مركز المساعدة والدعم الفني' : 'Help & Support' }}</a></li>
               </ul>
             </div>
           </div>
@@ -844,7 +991,7 @@ interface PersonaRole {
       </footer>
 
       <!-- Floating Emergency Rescue Button -->
-      <a routerLink="/emergency" class="floating-rescue-fab" [title]="langService.isRtl() ? 'طوارئ الإسعاف والإنقاذ السريع' : 'Emergency Quick Rescue'">
+      <a [routerLink]="isPatientUser() ? '/emergency' : '/emergency-lookup'" class="floating-rescue-fab" [title]="langService.isRtl() ? 'طوارئ الإسعاف والإنقاذ السريع' : 'Emergency Quick Rescue'">
         <span class="material-symbols-outlined fab-icon">emergency</span>
       </a>
     </div>
@@ -1179,52 +1326,60 @@ interface PersonaRole {
       gap: 0.85rem;
     }
 
-    .icon-action-btn {
-      width: 40px;
-      height: 40px;
-      border-radius: 50%;
-      border: 1px solid var(--color-border-subtle, #E2E8F0);
-      background: var(--color-surface-card, #FFFFFF);
-      color: var(--color-text-main, #0F172A);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    .icon-action-btn:hover {
-      border-color: var(--color-primary-base, #088395);
-      color: var(--color-primary-base, #088395);
-    }
-
-    .lang-action-btn {
-      height: 40px;
-      padding: 0 0.9rem;
+    .prefs-trigger-btn {
+      height: 38px;
+      padding: 0 0.75rem;
       border-radius: 9999px;
       border: 1px solid var(--color-border-subtle, #E2E8F0);
       background: var(--color-surface-card, #FFFFFF);
       color: var(--color-text-main, #0F172A);
-      font-size: 0.88rem;
-      font-weight: 700;
-      display: flex;
+      display: inline-flex;
       align-items: center;
       gap: 0.35rem;
+      font-size: 0.8rem;
+      font-weight: 800;
       cursor: pointer;
       transition: all 0.2s ease;
+
+      .material-symbols-outlined { font-size: 1.05rem; }
+
+      &:hover {
+        border-color: var(--color-primary-base, #088395);
+        color: var(--color-primary-base, #088395);
+      }
     }
 
-    .lang-action-btn:hover {
-      border-color: var(--color-primary-base, #088395);
-      color: var(--color-primary-base, #088395);
+    .prefs-dropdown {
+      left: auto;
+      right: 0;
+      transform: none;
+      width: 220px;
+    }
+
+    .landing-page.rtl .prefs-dropdown {
+      right: auto;
+      left: 0;
+      transform: none;
+    }
+
+    .pref-item-btn {
+      width: 100%;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      text-align: inherit;
     }
 
     .login-text-btn {
+      display: inline-flex;
+      align-items: center;
+      height: 38px;
       text-decoration: none;
-      font-size: 0.95rem;
+      font-size: 0.9rem;
       font-weight: 700;
       color: var(--color-text-main, #0F172A);
-      padding: 0.5rem 0.85rem;
+      padding: 0 0.75rem;
+      white-space: nowrap;
       transition: color 0.2s ease;
     }
 
@@ -1235,15 +1390,18 @@ interface PersonaRole {
     .join-pill-btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 0.45rem;
-      padding: 0.65rem 1.4rem;
+      height: 38px;
+      padding: 0 1.1rem;
       background: var(--color-primary-base, #088395);
       color: #FFFFFF;
-      font-size: 0.95rem;
+      font-size: 0.88rem;
       font-weight: 700;
       border-radius: 9999px;
       text-decoration: none;
-      box-shadow: 0 4px 14px rgba(8, 131, 149, 0.28);
+      white-space: nowrap;
+      box-shadow: 0 4px 12px rgba(8, 131, 149, 0.24);
       transition: all 0.25s ease;
     }
 
@@ -1254,6 +1412,55 @@ interface PersonaRole {
 
     .join-pill-btn.dashboard-pill {
       background: linear-gradient(135deg, #088395, #0A4D68);
+      padding: 0 1rem 0 0.45rem;
+    }
+
+    .landing-page.rtl .join-pill-btn.dashboard-pill {
+      padding: 0 0.45rem 0 1rem;
+    }
+
+    .signed-in-nav-group {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+
+    .nav-avatar-badge {
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      font-size: 0.72rem;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .nav-logout-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 38px;
+      height: 38px;
+      padding: 0;
+      border-radius: 50%;
+      border: 1px solid rgba(239, 68, 68, 0.28);
+      background: rgba(239, 68, 68, 0.06);
+      color: #DC2626;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .nav-logout-btn:hover {
+      background: #DC2626;
+      color: #FFFFFF;
+    }
+
+    .nav-logout-btn .material-symbols-outlined {
+      font-size: 1.05rem;
     }
 
     .mobile-toggle-btn {
@@ -1291,6 +1498,15 @@ interface PersonaRole {
       gap: 3.5rem;
     }
 
+    .hero-text-col,
+    .hero-visual-col,
+    .console-info-col,
+    .console-preview-col,
+    .cta-showcase-copy,
+    .eco-glass-card {
+      min-width: 0;
+    }
+
     .hero-text-col {
       display: flex;
       flex-direction: column;
@@ -1326,7 +1542,7 @@ interface PersonaRole {
       display: flex;
       flex-direction: column;
       gap: 0.35rem;
-      font-size: 3.4rem;
+      font-size: clamp(1.95rem, 5vw, 3.4rem);
       font-weight: 900;
       line-height: 1.2;
       color: var(--color-text-main, #0F172A);
@@ -2414,99 +2630,284 @@ interface PersonaRole {
     }
 
     /* ================================================================= */
-    /* CTA BANNER                                                        */
+    /* CREATIVE CLINICAL ECOSYSTEM SHOWCASE CTA                          */
     /* ================================================================= */
     .cta-banner-section {
-      padding: 4rem 1.5rem;
+      padding: 4.5rem 1.5rem;
     }
 
-    .cta-modern-box {
-      background: linear-gradient(135deg, #0A4D68 0%, #088395 50%, #05BFDB 100%);
-      border-radius: 32px;
-      padding: 4.5rem 2.5rem;
-      color: #FFFFFF;
-      text-align: center;
-      box-shadow: 0 25px 50px -12px rgba(8, 131, 149, 0.4);
+    .cta-creative-showcase {
+      position: relative;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr;
+      gap: 2.5rem;
+      align-items: center;
+      background: var(--color-surface-card, #FFFFFF);
+      border: 1px solid var(--color-border-subtle, #E2E8F0);
+      border-radius: 30px;
+      padding: 3.25rem;
+      box-shadow: 0 24px 60px -16px rgba(10, 77, 104, 0.14);
+      overflow: hidden;
+      background-image:
+        radial-gradient(circle at top right, rgba(5, 191, 219, 0.12), transparent 45%),
+        radial-gradient(circle at bottom left, rgba(8, 131, 149, 0.08), transparent 45%);
     }
 
-    .cta-inner-content {
-      max-width: 720px;
-      margin: 0 auto;
+    :host-context([data-theme="dark"]) .cta-creative-showcase,
+    :host-context(.dark-theme) .cta-creative-showcase {
+      background-color: #082635;
+      border-color: rgba(5, 191, 219, 0.22);
+      box-shadow: 0 24px 60px -16px rgba(0, 0, 0, 0.55);
+    }
+
+    .cta-showcase-copy {
       display: flex;
       flex-direction: column;
+      gap: 1.15rem;
+    }
+
+    .cta-status-pill {
+      display: inline-flex;
       align-items: center;
-      gap: 1.25rem;
-    }
-
-    .cta-mini-tag {
-      font-size: 0.8rem;
-      font-weight: 800;
-      letter-spacing: 2px;
-      background: rgba(255, 255, 255, 0.15);
-      padding: 0.35rem 0.95rem;
+      gap: 0.5rem;
+      width: fit-content;
+      padding: 0.4rem 0.95rem;
       border-radius: 9999px;
+      background: rgba(8, 131, 149, 0.1);
+      border: 1px solid rgba(8, 131, 149, 0.22);
+      color: var(--color-primary-base, #088395);
+      font-size: 0.82rem;
+      font-weight: 800;
     }
 
-    .cta-main-title {
-      font-size: 2.6rem;
+    .status-pulse {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #10B981;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2);
+    }
+
+    .cta-showcase-title {
+      margin: 0;
+      font-size: clamp(1.85rem, 3vw, 2.45rem);
       font-weight: 900;
       line-height: 1.25;
-      margin: 0;
+      color: var(--color-text-main, #0F172A);
     }
 
-    .cta-subtext {
-      font-size: 1.15rem;
+    .cta-showcase-desc {
+      margin: 0;
+      font-size: 1.05rem;
       line-height: 1.75;
-      opacity: 0.92;
-      margin: 0;
+      color: var(--color-text-muted, #64748B);
     }
 
-    .cta-buttons-row {
+    .cta-proof-strip {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.65rem;
+    }
+
+    .proof-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+      padding: 0.4rem 0.85rem;
+      border-radius: 10px;
+      background: var(--color-bg-app, #F8FAFC);
+      border: 1px solid var(--color-border-subtle, #E2E8F0);
+      font-size: 0.82rem;
+      font-weight: 700;
+      color: var(--color-text-main, #0F172A);
+    }
+
+    :host-context([data-theme="dark"]) .proof-chip,
+    :host-context(.dark-theme) .proof-chip {
+      background: #0B3347;
+      border-color: rgba(5, 191, 219, 0.18);
+      color: #E2E8F0;
+    }
+
+    .proof-chip .material-symbols-outlined {
+      font-size: 1rem;
+      color: var(--color-primary-base, #088395);
+    }
+
+    .cta-showcase-actions {
       display: flex;
       align-items: center;
-      gap: 1rem;
+      gap: 0.85rem;
       flex-wrap: wrap;
-      justify-content: center;
-      margin-top: 0.75rem;
+      margin-top: 0.4rem;
     }
 
-    .btn-cta-primary {
+    .btn-showcase-primary {
       display: inline-flex;
       align-items: center;
-      gap: 0.6rem;
-      padding: 0.95rem 2.25rem;
-      background: #FFFFFF;
-      color: #0A4D68;
-      font-size: 1.05rem;
-      font-weight: 800;
+      gap: 0.55rem;
+      padding: 0.9rem 1.85rem;
       border-radius: 9999px;
-      text-decoration: none;
-      box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
-      transition: all 0.25s ease;
-    }
-
-    .btn-cta-primary:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.25);
-    }
-
-    .btn-cta-secondary {
-      display: inline-flex;
-      align-items: center;
-      padding: 0.95rem 2rem;
-      background: rgba(255, 255, 255, 0.15);
+      background: linear-gradient(135deg, #0A4D68 0%, #088395 100%);
       color: #FFFFFF;
-      border: 1px solid rgba(255, 255, 255, 0.35);
-      font-size: 1.05rem;
-      font-weight: 700;
-      border-radius: 9999px;
+      font-size: 1rem;
+      font-weight: 800;
       text-decoration: none;
+      box-shadow: 0 12px 24px -8px rgba(8, 131, 149, 0.45);
       transition: all 0.25s ease;
     }
 
-    .btn-cta-secondary:hover {
-      background: rgba(255, 255, 255, 0.25);
+    .btn-showcase-primary:hover {
       transform: translateY(-2px);
+      box-shadow: 0 16px 28px -8px rgba(8, 131, 149, 0.6);
+    }
+
+    .btn-showcase-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.9rem 1.5rem;
+      border-radius: 9999px;
+      border: 1.5px solid var(--color-border-subtle, #E2E8F0);
+      background: var(--color-surface-card, #FFFFFF);
+      color: var(--color-text-main, #0F172A);
+      font-size: 0.98rem;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    :host-context([data-theme="dark"]) .btn-showcase-secondary,
+    :host-context(.dark-theme) .btn-showcase-secondary {
+      background: #0B3347;
+      border-color: rgba(5, 191, 219, 0.25);
+      color: #F8FAFC;
+    }
+
+    .btn-showcase-secondary:hover {
+      border-color: var(--color-primary-base, #088395);
+      color: var(--color-primary-base, #088395);
+      transform: translateY(-2px);
+    }
+
+    .eco-glass-card {
+      background: linear-gradient(145deg, #0A4D68 0%, #07384D 100%);
+      color: #FFFFFF;
+      border-radius: 24px;
+      padding: 1.65rem;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+      box-shadow: 0 20px 40px -12px rgba(10, 77, 104, 0.45);
+      border: 1px solid rgba(5, 191, 219, 0.28);
+    }
+
+    .eco-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.75rem;
+      flex-wrap: wrap;
+    }
+
+    .eco-id-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.92rem;
+      font-weight: 800;
+      color: #05BFDB;
+    }
+
+    .eco-live-tag {
+      padding: 0.25rem 0.7rem;
+      border-radius: 9999px;
+      background: rgba(16, 185, 129, 0.2);
+      color: #6EE7B7;
+      font-size: 0.76rem;
+      font-weight: 800;
+    }
+
+    .eco-vitals-mini {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.65rem;
+    }
+
+    .eco-mini-box {
+      padding: 0.75rem;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 0.2rem;
+    }
+
+    .eco-mini-box.alert {
+      background: rgba(239, 68, 68, 0.16);
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .eco-mini-box .mini-label {
+      font-size: 0.72rem;
+      opacity: 0.8;
+    }
+
+    .eco-mini-box strong {
+      font-size: 0.98rem;
+      font-weight: 800;
+    }
+
+    .eco-quick-routes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.6rem;
+    }
+
+    .eco-route-pill {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.65rem 0.5rem;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+      font-size: 0.82rem;
+      font-weight: 800;
+      text-decoration: none;
+      transition: all 0.2s ease;
+    }
+
+    .eco-route-pill:hover {
+      background: #05BFDB;
+      color: #04202C;
+    }
+
+    .eco-route-pill.danger:hover {
+      background: #EF4444;
+      color: #FFFFFF;
+    }
+
+    .eco-route-pill .material-symbols-outlined {
+      font-size: 1.05rem;
+    }
+
+    .footer-link-btn {
+      background: transparent;
+      border: none;
+      padding: 0;
+      font-family: inherit;
+      font-size: 0.92rem;
+      color: var(--color-text-muted, #64748B);
+      cursor: pointer;
+      transition: color 0.2s ease;
+    }
+
+    .footer-link-btn:hover {
+      color: #DC2626;
     }
 
     /* ================================================================= */
@@ -2692,14 +3093,43 @@ interface PersonaRole {
         grid-template-columns: repeat(2, 1fr);
       }
 
+      .cta-creative-showcase {
+        grid-template-columns: 1fr;
+        padding: 2.25rem;
+      }
+
       .footer-top-grid {
         grid-template-columns: repeat(2, 1fr);
       }
     }
 
+    @media (min-width: 1920px) {
+      .nav-container,
+      .hero-section {
+        max-width: 1440px;
+      }
+
+      .section-container,
+      .footer-container {
+        max-width: 1360px;
+      }
+    }
+
     @media (max-width: 768px) {
-      .nav-menu {
+      .nav-container {
+        padding: 0.75rem 1rem;
+        gap: 0.5rem;
+      }
+
+      .nav-menu,
+      .login-text-btn,
+      .nav-user-chip,
+      .logout-label {
         display: none;
+      }
+
+      .nav-actions {
+        gap: 0.45rem;
       }
 
       .mobile-toggle-btn {
@@ -2757,8 +3187,21 @@ interface PersonaRole {
         font-weight: 700;
       }
 
+      .hero-section {
+        padding: 2.25rem 1rem 3rem;
+      }
+
+      .personas-section,
+      .how-it-works-section,
+      .capabilities-section,
+      .faq-section,
+      .cta-banner-section,
+      .landing-footer {
+        padding-inline: 1rem;
+      }
+
       .hero-headline {
-        font-size: 2.5rem;
+        font-size: clamp(1.75rem, 6.8vw, 2.5rem);
       }
 
       .steps-grid,
@@ -2768,7 +3211,108 @@ interface PersonaRole {
       }
 
       .role-console-card {
-        padding: 1.75rem;
+        padding: 1.35rem;
+        gap: 1.5rem;
+      }
+
+      .cta-creative-showcase {
+        padding: 1.25rem;
+        border-radius: 22px;
+      }
+
+      .eco-vitals-mini,
+      .eco-quick-routes {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .nav-container {
+        padding: 0.65rem 0.75rem;
+        gap: 0.4rem;
+      }
+
+      .nav-brand {
+        gap: 0.45rem;
+      }
+
+      .brand-logo-frame {
+        width: 34px;
+        height: 34px;
+      }
+
+      .brand-ar {
+        font-size: 1.05rem;
+      }
+
+      .brand-en {
+        display: none;
+      }
+
+      .nav-actions {
+        gap: 0.35rem;
+      }
+
+      .join-pill-btn {
+        height: 36px;
+        padding: 0 0.7rem;
+        font-size: 0.78rem;
+      }
+
+      .join-pill-btn .flip-rtl {
+        display: none;
+      }
+
+      .prefs-trigger-btn {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        justify-content: center;
+      }
+
+      .prefs-trigger-btn .prefs-code {
+        display: none;
+      }
+
+      .mobile-toggle-btn {
+        width: 36px;
+        height: 36px;
+      }
+
+      .btn-hero-primary,
+      .btn-hero-secondary,
+      .btn-showcase-primary,
+      .btn-showcase-secondary,
+      .btn-console-launch {
+        width: 100%;
+        justify-content: center;
+        padding: 0.85rem 1.15rem;
+        font-size: 0.94rem;
+      }
+
+      .passport-terminal-card {
+        padding: 1.15rem;
+        border-radius: 22px;
+      }
+
+      .t-tab-btn {
+        font-size: 0.72rem;
+        padding: 0.5rem 0.25rem;
+      }
+
+      .id-number {
+        font-size: 1.15rem;
+      }
+
+      .floating-rescue-fab {
+        width: 48px;
+        height: 48px;
+        bottom: 16px;
+        left: 16px;
+      }
+
+      .landing-page.rtl .floating-rescue-fab {
+        left: 16px;
       }
     }
   `]
@@ -2780,6 +3324,8 @@ export class LandingComponent implements OnInit, OnDestroy {
 
   isMobileMenuOpen = false;
   isExploreMenuOpen = false;
+  isPrefsMenuOpen = false;
+  isLandingAccountOpen = false;
   activePassportTab = 0;
   private tabInterval: any;
 
@@ -2788,18 +3334,42 @@ export class LandingComponent implements OnInit, OnDestroy {
     const target = event.target as HTMLElement;
     if (!target.closest('.nav-dropdown-wrapper')) {
       this.isExploreMenuOpen = false;
+      this.isPrefsMenuOpen = false;
+      this.isLandingAccountOpen = false;
     }
   }
 
   toggleExploreMenu(event?: MouseEvent): void {
-    if (event) {
-      event.stopPropagation();
-    }
+    if (event) event.stopPropagation();
+    this.isPrefsMenuOpen = false;
+    this.isLandingAccountOpen = false;
     this.isExploreMenuOpen = !this.isExploreMenuOpen;
+  }
+
+  togglePrefsMenu(event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    this.isExploreMenuOpen = false;
+    this.isLandingAccountOpen = false;
+    this.isPrefsMenuOpen = !this.isPrefsMenuOpen;
+  }
+
+  toggleLandingAccount(event?: MouseEvent): void {
+    if (event) event.stopPropagation();
+    this.isExploreMenuOpen = false;
+    this.isPrefsMenuOpen = false;
+    this.isLandingAccountOpen = !this.isLandingAccountOpen;
   }
 
   closeExploreMenu(): void {
     this.isExploreMenuOpen = false;
+  }
+
+  getWorkspaceRoute(): string {
+    return resolveRoleHomeRoute(this.authService.userRole());
+  }
+
+  isPatientUser(): boolean {
+    return this.authService.isAuthenticated() && this.authService.userRole() === UserRole.Patient;
   }
 
   rolesList: PersonaRole[] = [
@@ -3007,5 +3577,51 @@ export class LandingComponent implements OnInit, OnDestroy {
 
   toggleFaq(index: number): void {
     this.faqList[index].open = !this.faqList[index].open;
+  }
+
+  getUserInitials(): string {
+    const name = this.authService.currentUser()?.fullName?.trim();
+    if (!name) return 'U';
+    const parts = name.split(/\s+/);
+    return parts.length >= 2
+      ? (parts[0][0] + parts[1][0]).toUpperCase()
+      : name.slice(0, 2).toUpperCase();
+  }
+
+  getFooterPortals(): { route: string; labelAr: string; labelEn: string }[] {
+    if (!this.authService.isAuthenticated()) {
+      return [
+        { route: '/passport', labelAr: 'جواز صحتي الطبي', labelEn: 'Patient Passport' },
+        { route: '/emergency-lookup', labelAr: 'استعلام الطوارئ QR', labelEn: 'Emergency QR Lookup' }
+      ];
+    }
+
+    const role = this.authService.userRole()?.toLowerCase() || 'patient';
+    if (role === 'doctor') {
+      return [
+        { route: '/doctor/queue', labelAr: 'عيادة الطبيب والروشتة', labelEn: 'Doctor Workspace' },
+        { route: '/passport', labelAr: 'جواز صحتي الطبي', labelEn: 'Patient Passport' },
+        { route: '/emergency', labelAr: 'بطاقة الطوارئ QR', labelEn: 'Emergency Card' }
+      ];
+    }
+    if (role === 'receptionist') {
+      return [
+        { route: '/receptionist', labelAr: 'مكتب الاستقبال والطوابير', labelEn: 'Reception Desk' },
+        { route: '/emergency', labelAr: 'بطاقة الطوارئ QR', labelEn: 'Emergency Card' }
+      ];
+    }
+    if (role === 'clinicadmin' || role === 'systemadmin' || role === 'admin') {
+      return [
+        { route: '/clinic/admin', labelAr: 'إدارة المنشأة والعيادة', labelEn: 'Clinic Management' },
+        { route: '/admin/audit', labelAr: 'سجل العمليات الأمني', labelEn: 'Security Audit Trail' },
+        { route: '/emergency', labelAr: 'بطاقة الطوارئ QR', labelEn: 'Emergency Card' }
+      ];
+    }
+
+    return [
+      { route: '/passport', labelAr: 'جواز صحتي الطبي', labelEn: 'My Medical Passport' },
+      { route: '/appointments', labelAr: 'حجز المواعيد', labelEn: 'Appointments' },
+      { route: '/consent', labelAr: 'إدارة الصلاحيات', labelEn: 'Consent & Privacy' }
+    ];
   }
 }

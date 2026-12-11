@@ -141,31 +141,6 @@ import { LanguageService } from '../../../core/services/language.service';
                   }
                 </button>
               </form>
-              <!-- Discreet Demo Accounts Selector -->
-              <div class="demo-access-panel">
-                <div class="demo-caption">
-                  <span class="material-symbols-outlined">bolt</span>
-                  <span>{{ langService.isRtl() ? 'دخول تجريبي سريع:' : 'Quick Demo Fill:' }}</span>
-                </div>
-                <div class="demo-pills-row">
-                  <button type="button" class="demo-pill patient" (click)="fillDemo('patient')">
-                    <span class="material-symbols-outlined">person</span>
-                    <span>{{ langService.isRtl() ? 'مريض' : 'Patient' }}</span>
-                  </button>
-                  <button type="button" class="demo-pill doctor" (click)="fillDemo('doctor')">
-                    <span class="material-symbols-outlined">stethoscope</span>
-                    <span>{{ langService.isRtl() ? 'طبيب' : 'Doctor' }}</span>
-                  </button>
-                  <button type="button" class="demo-pill receptionist" (click)="fillDemo('receptionist')">
-                    <span class="material-symbols-outlined">desk</span>
-                    <span>{{ langService.isRtl() ? 'استقبال' : 'Reception' }}</span>
-                  </button>
-                  <button type="button" class="demo-pill admin" (click)="fillDemo('admin')">
-                    <span class="material-symbols-outlined">admin_panel_settings</span>
-                    <span>{{ langService.isRtl() ? 'مدير' : 'Admin' }}</span>
-                  </button>
-                </div>
-              </div>
               <!-- Bottom Switch Prompt -->
               <div class="card-footer-switch">
                 <span>{{ langService.t('dontHaveAccount') }}</span>
@@ -509,6 +484,8 @@ import { LanguageService } from '../../../core/services/language.service';
 
     .native-input {
       flex: 1;
+      min-width: 0;
+      width: 100%;
       height: 48px;
       border: none;
       background: transparent;
@@ -549,6 +526,8 @@ import { LanguageService } from '../../../core/services/language.service';
       display: flex;
       align-items: center;
       justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.6rem;
       padding-top: 0.2rem;
     }
 
@@ -613,81 +592,13 @@ import { LanguageService } from '../../../core/services/language.service';
       to { transform: rotate(360deg); }
     }
 
-    /* Refined Demo Access */
-    .demo-access-panel {
-      padding: 0.95rem 1rem;
-      border-radius: 16px;
-      background: rgba(8, 131, 149, 0.05);
-      border: 1px solid rgba(8, 131, 149, 0.16);
-      display: flex;
-      flex-direction: column;
-      gap: 0.65rem;
-    }
-
-    :host-context([data-theme="dark"]) .demo-access-panel,
-    :host-context(.dark-theme) .demo-access-panel {
-      background: rgba(5, 191, 219, 0.06);
-      border-color: rgba(5, 191, 219, 0.18);
-    }
-
-    .demo-caption {
-      display: flex;
-      align-items: center;
-      gap: 0.4rem;
-      font-size: 0.78rem;
-      font-weight: 800;
-      color: var(--color-primary-base, #088395);
-      letter-spacing: 0.3px;
-    }
-
-    .demo-caption .material-symbols-outlined {
-      font-size: 1rem;
-    }
-
-    .demo-pills-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 0.45rem;
-    }
-
-    .demo-pill {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.3rem;
-      padding: 0.45rem 0.2rem;
-      border-radius: 9999px;
-      border: 1px solid var(--color-border-subtle, #E2E8F0);
-      background: var(--color-surface-card, #FFFFFF);
-      color: var(--color-text-main, #0F172A);
-      font-size: 0.78rem;
-      font-weight: 800;
-      cursor: pointer;
-      transition: all 0.2s ease;
-    }
-
-    :host-context([data-theme="dark"]) .demo-pill,
-    :host-context(.dark-theme) .demo-pill {
-      background: #0B3347;
-      border-color: rgba(5, 191, 219, 0.2);
-    }
-
-    .demo-pill .material-symbols-outlined {
-      font-size: 0.95rem;
-    }
-
-    .demo-pill:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 4px 10px rgba(8, 131, 149, 0.12);
-      border-color: var(--color-primary-base, #088395);
-      color: var(--color-primary-base, #088395);
-    }
-
     /* Bottom Switch */
     .card-footer-switch {
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-wrap: wrap;
+      text-align: center;
       gap: 0.45rem;
       padding-top: 0.75rem;
       border-top: 1px solid var(--color-border-subtle, #E2E8F0);
@@ -739,10 +650,6 @@ import { LanguageService } from '../../../core/services/language.service';
         padding: 1.75rem 1.25rem;
         border-radius: 22px;
       }
-
-      .demo-pills-row {
-        grid-template-columns: repeat(2, 1fr);
-      }
     }
   `]
 })
@@ -782,24 +689,6 @@ export class LoginComponent implements OnInit {
   isFieldInvalid(fieldName: string): boolean {
     const field = this.loginForm.get(fieldName);
     return !!(field && field.invalid && (field.dirty || field.touched));
-  }
-
-  fillDemo(role: 'patient' | 'doctor' | 'receptionist' | 'admin'): void {
-    const demoAccounts: Record<string, { identifier: string; pass: string }> = {
-      patient: { identifier: 'patient@sehati.gov.eg', pass: 'Patient@Sehati2026' },
-      doctor: { identifier: 'doctor@sehati.gov.eg', pass: 'Doctor@Sehati2026' },
-      receptionist: { identifier: 'reception@sehati.gov.eg', pass: 'Reception@Sehati2026' },
-      admin: { identifier: 'admin@sehati.gov.eg', pass: 'Admin@Sehati2026' }
-    };
-
-    const target = demoAccounts[role];
-    if (target) {
-      this.loginForm.patchValue({
-        identifier: target.identifier,
-        password: target.pass
-      });
-      this.errorMessage = '';
-    }
   }
 
   onSubmit(): void {

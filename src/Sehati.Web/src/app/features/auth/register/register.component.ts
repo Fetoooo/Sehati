@@ -1,10 +1,10 @@
 import { Component, inject, ChangeDetectionStrategy } from '@angular/core';
 
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
+import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Validators } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { LanguageService } from '../../../core/services/language.service';
-import { RegisterRequestDto, UserRole } from '../../../core/models/auth.models';
+import { RegisterRequestDto, UserRole, resolveRoleHomeRoute } from '../../../core/models/auth.models';
 
 @Component({
   selector: 'app-register',
@@ -70,9 +70,9 @@ import { RegisterRequestDto, UserRole } from '../../../core/models/auth.models';
 
         <!-- Error Alert Banner -->
         @if (errorMessage) {
-          <div class="alert-banner error">
+          <div class="alert-banner error" role="alert">
             <span class="material-symbols-outlined">error</span>
-            <span>{{ errorMessage }}</span>
+            <span dir="auto">{{ errorMessage }}</span>
           </div>
         }
 
@@ -343,6 +343,11 @@ import { RegisterRequestDto, UserRole } from '../../../core/models/auth.models';
                                   class="native-input select-clean"
                                   />
                                 </div>
+                                @if (isFieldInvalid('dateOfBirth')) {
+                                  <div class="field-error-hint">
+                                    {{ langService.isRtl() ? 'يجب أن يكون تاريخ الميلاد في الماضي.' : 'Date of birth must be in the past.' }}
+                                  </div>
+                                }
                               </div>
                               <div class="form-group">
                                 <label class="form-label" for="gender">
@@ -399,6 +404,11 @@ import { RegisterRequestDto, UserRole } from '../../../core/models/auth.models';
                                       <span class="material-symbols-outlined">{{ showPassword ? 'visibility_off' : 'visibility' }}</span>
                                     </button>
                                   </div>
+                                  @if (isFieldInvalid('password')) {
+                                    <div class="field-error-hint">
+                                      {{ getPasswordErrorHint() }}
+                                    </div>
+                                  }
                                 </div>
                                 <div class="form-group">
                                   <label class="form-label" for="confirmPassword">
@@ -423,16 +433,40 @@ import { RegisterRequestDto, UserRole } from '../../../core/models/auth.models';
                                     }
                                   </div>
                                 </div>
-                                <!-- Live Password Strength Meter -->
-                                @if (registerForm.get('password')?.value) {
-                                  <div class="password-meter-box">
-                                    <div class="meter-bars">
-                                      <div class="meter-bar" [class.active]="passwordStrength >= 1" [class.weak]="passwordStrength === 1" [class.medium]="passwordStrength === 2" [class.strong]="passwordStrength >= 3"></div>
-                                      <div class="meter-bar" [class.active]="passwordStrength >= 2" [class.medium]="passwordStrength === 2" [class.strong]="passwordStrength >= 3"></div>
-                                      <div class="meter-bar" [class.active]="passwordStrength >= 3" [class.strong]="passwordStrength >= 3"></div>
-                                      <div class="meter-bar" [class.active]="passwordStrength >= 4" [class.strong]="passwordStrength >= 4"></div>
+                                <!-- Live Password Strength Meter & Rules -->
+                                @if (registerForm.get('password')?.value || isFieldInvalid('password')) {
+                                  <div class="password-feedback-wrap">
+                                    <div class="password-meter-box">
+                                      <div class="meter-bars">
+                                        <div class="meter-bar" [class.active]="passwordStrength >= 1" [class.weak]="passwordStrength === 1" [class.medium]="passwordStrength === 2 || passwordStrength === 3" [class.strong]="passwordStrength === 4"></div>
+                                        <div class="meter-bar" [class.active]="passwordStrength >= 2" [class.medium]="passwordStrength === 2 || passwordStrength === 3" [class.strong]="passwordStrength === 4"></div>
+                                        <div class="meter-bar" [class.active]="passwordStrength >= 3" [class.medium]="passwordStrength === 3" [class.strong]="passwordStrength === 4"></div>
+                                        <div class="meter-bar" [class.active]="passwordStrength >= 4" [class.strong]="passwordStrength === 4"></div>
+                                      </div>
+                                      <span class="meter-caption">{{ getStrengthCaption() }}</span>
                                     </div>
-                                    <span class="meter-caption">{{ getStrengthCaption() }}</span>
+                                    <div class="password-rules-chips">
+                                      <span class="rule-chip" [class.met]="passwordChecks.minLength">
+                                        <span class="material-symbols-outlined">{{ passwordChecks.minLength ? 'check_circle' : 'radio_button_unchecked' }}</span>
+                                        <span>{{ langService.isRtl() ? '8 أحرف فأكثر' : '8+ chars' }}</span>
+                                      </span>
+                                      <span class="rule-chip" [class.met]="passwordChecks.upper">
+                                        <span class="material-symbols-outlined">{{ passwordChecks.upper ? 'check_circle' : 'radio_button_unchecked' }}</span>
+                                        <span>{{ langService.isRtl() ? 'حرف كبير (A-Z)' : 'Uppercase (A-Z)' }}</span>
+                                      </span>
+                                      <span class="rule-chip" [class.met]="passwordChecks.lower">
+                                        <span class="material-symbols-outlined">{{ passwordChecks.lower ? 'check_circle' : 'radio_button_unchecked' }}</span>
+                                        <span>{{ langService.isRtl() ? 'حرف صغير (a-z)' : 'Lowercase (a-z)' }}</span>
+                                      </span>
+                                      <span class="rule-chip" [class.met]="passwordChecks.digit">
+                                        <span class="material-symbols-outlined">{{ passwordChecks.digit ? 'check_circle' : 'radio_button_unchecked' }}</span>
+                                        <span>{{ langService.isRtl() ? 'رقم (0-9)' : 'Digit (0-9)' }}</span>
+                                      </span>
+                                      <span class="rule-chip" [class.met]="passwordChecks.special">
+                                        <span class="material-symbols-outlined">{{ passwordChecks.special ? 'check_circle' : 'radio_button_unchecked' }}</span>
+                                        <span>{{ langService.isRtl() ? 'رمز خاص (@$!%*?)' : 'Symbol (@$!%*?)' }}</span>
+                                      </span>
+                                    </div>
                                   </div>
                                 }
                                 <!-- Terms & Consent Agreement -->
@@ -473,6 +507,7 @@ import { RegisterRequestDto, UserRole } from '../../../core/models/auth.models';
                                     >
                                     @if (isLoading) {
                                       <span class="spinner"></span>
+                                      <span>{{ langService.isRtl() ? 'جاري إصدار جوازك الصحي...' : 'Issuing Health Passport...' }}</span>
                                     }
                                     @if (!isLoading) {
                                       <span>{{ langService.t('claimPassportBtn') }}</span>
@@ -584,6 +619,7 @@ import { RegisterRequestDto, UserRole } from '../../../core/models/auth.models';
     .auth-card-wrapper.register-wrapper {
       width: 100%;
       max-width: 720px;
+      min-width: 0;
       margin: 0 auto;
     }
 
@@ -1045,6 +1081,8 @@ import { RegisterRequestDto, UserRole } from '../../../core/models/auth.models';
 
     .native-input {
       flex: 1;
+      min-width: 0;
+      width: 100%;
       height: 48px;
       border: none;
       background: transparent;
@@ -1061,6 +1099,20 @@ import { RegisterRequestDto, UserRole } from '../../../core/models/auth.models';
     .native-input::placeholder {
       color: var(--color-text-muted, #64748B);
       opacity: 0.7;
+    }
+
+    .native-input:-webkit-autofill,
+    .native-input:-webkit-autofill:hover,
+    .native-input:-webkit-autofill:focus {
+      -webkit-box-shadow: 0 0 0 1000px var(--color-bg-app, #F8FAFC) inset;
+      -webkit-text-fill-color: var(--color-text-main, #0F172A);
+      transition: background-color 5000s ease-in-out 0s;
+    }
+
+    :host-context([data-theme="dark"]) .native-input:-webkit-autofill,
+    :host-context(.dark-theme) .native-input:-webkit-autofill {
+      -webkit-box-shadow: 0 0 0 1000px #0B3347 inset;
+      -webkit-text-fill-color: #F8FAFC;
     }
 
     .font-mono {
@@ -1089,12 +1141,61 @@ import { RegisterRequestDto, UserRole } from '../../../core/models/auth.models';
       margin-top: 0.15rem;
     }
 
-    /* Password Strength Meter */
+    /* Password Strength Meter & Rules */
+    .password-feedback-wrap {
+      display: flex;
+      flex-direction: column;
+      gap: 0.45rem;
+    }
+
     .password-meter-box {
       display: flex;
       align-items: center;
       gap: 0.75rem;
-      padding: 0.45rem 0.25rem;
+      padding: 0.25rem 0.25rem 0;
+    }
+
+    .password-rules-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .rule-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.25rem;
+      padding: 0.2rem 0.55rem;
+      border-radius: 9999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--color-text-muted, #64748B);
+      background: var(--color-bg-app, #F8FAFC);
+      border: 1px solid var(--color-border-subtle, #E2E8F0);
+      transition: all 0.2s ease;
+    }
+
+    .rule-chip .material-symbols-outlined {
+      font-size: 0.88rem;
+    }
+
+    .rule-chip.met {
+      color: #059669;
+      background: rgba(16, 185, 129, 0.1);
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+
+    :host-context([data-theme="dark"]) .rule-chip,
+    :host-context(.dark-theme) .rule-chip {
+      background: #0B3347;
+      border-color: rgba(5, 191, 219, 0.18);
+    }
+
+    :host-context([data-theme="dark"]) .rule-chip.met,
+    :host-context(.dark-theme) .rule-chip.met {
+      color: #34D399;
+      background: rgba(16, 185, 129, 0.16);
+      border-color: rgba(52, 211, 153, 0.35);
     }
 
     .meter-bars {
@@ -1146,7 +1247,7 @@ import { RegisterRequestDto, UserRole } from '../../../core/models/auth.models';
       color: var(--color-text-muted, #64748B);
       cursor: pointer;
       flex: 1;
-      min-width: 260px;
+      min-width: min(100%, 220px);
     }
 
     .terms-text-inline strong {
@@ -1504,6 +1605,8 @@ import { RegisterRequestDto, UserRole } from '../../../core/models/auth.models';
       display: flex;
       align-items: center;
       justify-content: center;
+      flex-wrap: wrap;
+      text-align: center;
       gap: 0.45rem;
       padding-top: 0.75rem;
       border-top: 1px solid var(--color-border-subtle, #E2E8F0);
@@ -1545,6 +1648,13 @@ import { RegisterRequestDto, UserRole } from '../../../core/models/auth.models';
       .fields-grid-2,
       .fields-grid-3 {
         grid-template-columns: 1fr;
+      }
+
+      .terms-reader-btn {
+        white-space: normal;
+        text-align: center;
+        width: 100%;
+        justify-content: center;
       }
 
       .dual-actions-row {
@@ -1589,12 +1699,12 @@ export class RegisterComponent {
     nationalId: ['', [Validators.required, Validators.pattern(/^\d{14}$/)]],
     email: ['', [Validators.required, Validators.email]],
     phoneNumber: ['', [Validators.required, Validators.pattern(/^(010|011|012|015)\d{8}$/)]],
-    dateOfBirth: ['1995-01-01', [Validators.required]],
+    dateOfBirth: ['1995-01-01', [Validators.required, pastDateValidator]],
     gender: ['Male', [Validators.required]],
     bloodType: ['A+'],
     medicalLicenseNumber: [''],
     specialty: [''],
-    password: ['', [Validators.required, Validators.minLength(8)]],
+    password: ['', [Validators.required, Validators.minLength(8), strongPasswordValidator]],
     confirmPassword: ['', [Validators.required]],
     termsAccepted: [true, [Validators.requiredTrue]]
   });
@@ -1626,22 +1736,46 @@ export class RegisterComponent {
     return !!(confirm && confirm.dirty && confirm.value !== pass);
   }
 
+  get passwordChecks() {
+    const pass = this.registerForm.get('password')?.value || '';
+    return {
+      minLength: pass.length >= 8,
+      upper: /[A-Z]/.test(pass),
+      lower: /[a-z]/.test(pass),
+      digit: /[0-9]/.test(pass),
+      special: /[^A-Za-z0-9]/.test(pass)
+    };
+  }
+
   get passwordStrength(): number {
     const pass = this.registerForm.get('password')?.value || '';
     if (!pass) return 0;
-    let score = 0;
-    if (pass.length >= 8) score++;
-    if (/[A-Z]/.test(pass)) score++;
-    if (/[0-9]/.test(pass)) score++;
-    if (/[^A-Za-z0-9]/.test(pass)) score++;
-    return score;
+    const checks = this.passwordChecks;
+    const passedCount = [checks.minLength, checks.upper, checks.lower, checks.digit, checks.special].filter(Boolean).length;
+    if (passedCount === 5) return 4;
+    if (passedCount === 4) return 3;
+    if (passedCount >= 2) return 2;
+    return 1;
   }
 
   getStrengthCaption(): string {
     const score = this.passwordStrength;
     if (score <= 1) return this.langService.t('passwordStrengthWeak');
-    if (score === 2) return this.langService.t('passwordStrengthMedium');
+    if (score < 4) return this.langService.t('passwordStrengthMedium');
     return this.langService.t('passwordStrengthStrong');
+  }
+
+  getPasswordErrorHint(): string {
+    const ctrl = this.registerForm.get('password');
+    if (!ctrl?.errors) return '';
+    if (ctrl.hasError('required') || ctrl.hasError('minlength')) {
+      return this.langService.isRtl()
+        ? 'كلمة المرور يجب أن تكون 8 أحرف على الأقل.'
+        : 'Password must be at least 8 characters long.';
+    }
+    return this.langService.isRtl()
+      ? 'يجب أن تحتوي كلمة المرور على حرف كبير، حرف صغير، رقم، ورمز خاص مثل @ أو !.'
+      : 'Password must include uppercase, lowercase, a digit, and a special character.';
   }
 
   nextStep(): void {
@@ -1710,20 +1844,37 @@ export class RegisterComponent {
     this.authService.register(registerDto).subscribe({
       next: (res) => {
         this.isLoading = false;
-        this.router.navigate(['/auth/login'], {
-          queryParams: {
-            registered: 'true',
-            role: this.selectedRole,
-            email: formVal.email?.trim() || ''
-          }
-        });
+        this.router.navigate([resolveRoleHomeRoute(res?.user?.roleName || this.selectedRole)]);
       },
       error: (err) => {
         this.isLoading = false;
         if (err.status === 409) {
-          this.errorMessage = this.langService.isRtl()
-            ? 'الرقم القومي أو البريد الإلكتروني مسجل بالفعل في المنظومة.'
-            : 'National ID or Email is already registered in Sehati.';
+          const msg = (err.error?.message || '').toLowerCase();
+          if (msg.includes('phone')) {
+            this.errorMessage = this.langService.isRtl()
+              ? 'رقم الهاتف المحمول مسجل بالفعل في المنظومة.'
+              : 'Phone number is already registered in Sehati.';
+          } else if (msg.includes('email')) {
+            this.errorMessage = this.langService.isRtl()
+              ? 'البريد الإلكتروني مسجل بالفعل في المنظومة.'
+              : 'Email is already registered in Sehati.';
+          } else {
+            this.errorMessage = this.langService.isRtl()
+              ? 'البريد الإلكتروني أو رقم الهاتف مسجل بالفعل في المنظومة.'
+              : err.error?.message || 'Email or Phone is already registered in Sehati.';
+          }
+        } else if (err.status === 400 && err.error?.errors) {
+          const rawErrors = Object.values(err.error.errors).flat().filter(Boolean) as string[];
+          const uniqueErrors = Array.from(new Set(rawErrors));
+          if (uniqueErrors.length > 0) {
+            this.errorMessage = this.langService.isRtl()
+              ? uniqueErrors.map((msg) => this.translateValidationError(msg)).join(' • ')
+              : uniqueErrors.join(' | ');
+          } else {
+            this.errorMessage = err.error?.message || (this.langService.isRtl()
+              ? 'البيانات المدخلة غير صالحة. يرجى مراجعة الحقول المطلوبة.'
+              : 'Validation failed. Please review your input.');
+          }
         } else {
           this.errorMessage = err.error?.message || (this.langService.isRtl()
             ? 'حدث خطأ أثناء إنشاء الحساب. يرجى التحقق من صحة البيانات.'
@@ -1732,4 +1883,49 @@ export class RegisterComponent {
       }
     });
   }
+
+  private translateValidationError(message: string): string {
+    const lower = message.toLowerCase();
+    if (lower.includes('uppercase')) return 'كلمة المرور يجب أن تحتوي على حرف إنجليزي كبير (A-Z).';
+    if (lower.includes('lowercase')) return 'كلمة المرور يجب أن تحتوي على حرف إنجليزي صغير (a-z).';
+    if (lower.includes('digit')) return 'كلمة المرور يجب أن تحتوي على رقم واحد على الأقل (0-9).';
+    if (lower.includes('special character')) return 'كلمة المرور يجب أن تحتوي على رمز خاص مثل (@ أو # أو !).';
+    if (lower.includes('at least 8 characters')) return 'كلمة المرور يجب أن لا تقل عن 8 أحرف.';
+    if (lower.includes('email')) return 'يرجى إدخال بريد إلكتروني صحيح.';
+    if (lower.includes('phone')) return 'يرجى إدخال رقم هاتف صحيح.';
+    if (lower.includes('date of birth')) return 'تاريخ الميلاد يجب أن يكون في الماضي.';
+    if (lower.includes('specialty')) return 'التخصص الطبي مطلوب لحساب الطبيب.';
+    if (lower.includes('license')) return 'رقم الترخيص الطبي مطلوب لحساب الطبيب.';
+    return message;
+  }
+}
+
+function strongPasswordValidator(control: AbstractControl): ValidationErrors | null {
+  const value = (control.value as string) || '';
+  if (!value) return null;
+  const hasUpper = /[A-Z]/.test(value);
+  const hasLower = /[a-z]/.test(value);
+  const hasDigit = /[0-9]/.test(value);
+  const hasSpecial = /[^A-Za-z0-9]/.test(value);
+  if (hasUpper && hasLower && hasDigit && hasSpecial) {
+    return null;
+  }
+  return {
+    passwordComplexity: {
+      uppercase: !hasUpper,
+      lowercase: !hasLower,
+      digit: !hasDigit,
+      special: !hasSpecial
+    }
+  };
+}
+
+function pastDateValidator(control: AbstractControl): ValidationErrors | null {
+  const value = control.value as string;
+  if (!value) return null;
+  const parsed = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(parsed.getTime())) return { invalidDate: true };
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return parsed < today ? null : { futureDate: true };
 }

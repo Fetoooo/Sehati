@@ -335,6 +335,8 @@ import { LanguageService } from '../../core/services/language.service';
 
     .auth-stage-wrapper {
       width: 100%;
+      min-width: 0;
+      max-width: 100%;
       display: flex;
       justify-content: center;
       align-items: center;
@@ -401,15 +403,64 @@ import { LanguageService } from '../../core/services/language.service';
 
     @media (max-width: 640px) {
       .auth-header {
-        padding: 0.85rem 1rem;
+        padding: 0.75rem 0.9rem;
+      }
+
+      .header-inner {
+        gap: 0.5rem;
+      }
+
+      .brand-link {
+        gap: 0.55rem;
+        min-width: 0;
+      }
+
+      .brand-logo-frame {
+        width: 36px;
+        height: 36px;
+        border-radius: 10px;
+        flex-shrink: 0;
+      }
+
+      .brand-logo {
+        width: 22px;
+        height: 22px;
+      }
+
+      .brand-ar {
+        font-size: 1.1rem;
+      }
+
+      .header-controls {
+        gap: 0.4rem;
+        flex-shrink: 0;
+      }
+
+      .btn-return-home {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        justify-content: center;
       }
 
       .btn-return-home span:last-child {
         display: none;
       }
 
+      .icon-btn {
+        width: 36px;
+        height: 36px;
+      }
+
+      .lang-pill {
+        height: 36px;
+        padding: 0 0.65rem;
+        font-size: 0.78rem;
+        gap: 0.25rem;
+      }
+
       .auth-main-stage {
-        padding: 1.75rem 1rem 3rem 1rem;
+        padding: 1.5rem 0.9rem 2.5rem 0.9rem;
       }
 
       .footer-inner {
@@ -420,6 +471,12 @@ import { LanguageService } from '../../core/services/language.service';
 
       .footer-security-chips {
         justify-content: center;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .brand-en {
+        display: none;
       }
     }
   `]

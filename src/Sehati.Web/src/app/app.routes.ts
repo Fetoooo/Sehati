@@ -36,6 +36,26 @@ export const routes: Routes = [
     title: 'Sehati - Emergency Medical Profile'
   },
   {
+    path: 'emergency-lookup',
+    loadComponent: () => import('./features/public/emergency-lookup.component').then(m => m.EmergencyLookupComponent),
+    title: 'Sehati - Emergency QR Lookup | طوارئ QR'
+  },
+  {
+    path: 'privacy',
+    loadComponent: () => import('./features/public/privacy-policy.component').then(m => m.PrivacyPolicyComponent),
+    title: 'Sehati - Privacy Policy | سياسة الخصوصية'
+  },
+  {
+    path: 'terms',
+    loadComponent: () => import('./features/public/terms-of-service.component').then(m => m.TermsOfServiceComponent),
+    title: 'Sehati - Terms of Service | الشروط والأحكام'
+  },
+  {
+    path: 'support',
+    loadComponent: () => import('./features/public/support-center.component').then(m => m.SupportCenterComponent),
+    title: 'Sehati - Help & Support | مركز المساعدة'
+  },
+  {
     path: '',
     component: MainLayoutComponent,
     canActivate: [authGuard],
@@ -43,26 +63,36 @@ export const routes: Routes = [
       {
         path: 'dashboard',
         loadComponent: () => import('./features/dashboard/dashboard.component').then(m => m.DashboardComponent),
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.Patient] },
         title: 'Sehati - Dashboard'
       },
       {
         path: 'passport',
         loadComponent: () => import('./features/patient/passport/passport.component').then(m => m.PassportComponent),
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.Patient] },
         title: 'Sehati - Medical Passport'
       },
       {
         path: 'appointments',
         loadComponent: () => import('./features/appointments/appointments.component').then(m => m.AppointmentsComponent),
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.Patient] },
         title: 'Sehati - Appointments & Scheduling'
       },
       {
         path: 'consent',
         loadComponent: () => import('./features/patient/consent/consent.component').then(m => m.ConsentComponent),
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.Patient] },
         title: 'Sehati - Consent & Permissions'
       },
       {
         path: 'emergency',
         loadComponent: () => import('./features/patient/emergency-card/emergency-card.component').then(m => m.EmergencyCardComponent),
+        canActivate: [roleGuard],
+        data: { roles: [UserRole.Patient] },
         title: 'Sehati - Emergency Card'
       },
       {

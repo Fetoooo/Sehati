@@ -8,34 +8,58 @@
    -------------------------------------------------------------------------- */
 :root {
   /* MedicPro Brand Primary Palette */
-  --color-primary-dark: #0A4D68;     /* Deep Oceanic Navy Teal */
-  --color-primary-base: #088395;     /* Rich Clinical Ocean Cyan */
-  --color-primary-accent: #05BFDB;   /* Vibrant Mint / Turquoise */
-  --color-primary-surface: #EBF4F6;  /* Ice Pale Blue Surface */
+  --color-primary-dark: #0A4D68;
+  /* Deep Oceanic Navy Teal */
+  --color-primary-base: #088395;
+  /* Rich Clinical Ocean Cyan */
+  --color-primary-accent: #05BFDB;
+  /* Vibrant Mint / Turquoise */
+  --color-primary-surface: #EBF4F6;
+  /* Ice Pale Blue Surface */
+  --color-primary-deep: #0A4D68;
+  --color-primary-ocean: #088395;
+  --color-primary-mint: #05BFDB;
+  --color-surface-subtle: #EBF4F6;
+  --radius-full: 9999px;
 
   /* Neutral & Canvas Surfaces (Light Default) */
-  --color-bg-app: #F8FAFC;           /* Clean Crisp App Canvas */
-  --color-surface-card: #FFFFFF;     /* Pure White Elevated Card */
-  --color-surface-tint: #EBF4F6;     /* Ice Pale Panel Tint */
-  --color-surface-hover: #F1F5F9;    /* Interactive Hover State */
-  --color-border-subtle: #E2E8F0;    /* Crisp Clean Separation */
-  --color-border-focus: #088395;     /* Focused Input Teal */
-  --color-border-accent: #05BFDB;    /* Glowing Mint Highlight */
+  --color-bg-app: #F8FAFC;
+  /* Clean Crisp App Canvas */
+  --color-surface-card: #FFFFFF;
+  /* Pure White Elevated Card */
+  --color-surface-tint: #EBF4F6;
+  /* Ice Pale Panel Tint */
+  --color-surface-hover: #F1F5F9;
+  /* Interactive Hover State */
+  --color-border-subtle: #E2E8F0;
+  /* Crisp Clean Separation */
+  --color-border-focus: #088395;
+  /* Focused Input Teal */
+  --color-border-accent: #05BFDB;
+  /* Glowing Mint Highlight */
 
   /* Typography Colors */
-  --color-text-main: #0F172A;        /* Deep Charcoal Slate */
-  --color-text-muted: #64748B;       /* Secondary Clinical Label */
-  --color-text-inverse: #FFFFFF;     /* White on Dark / Ocean Teal */
-  --color-text-brand: #0A4D68;       /* Primary Brand Heading */
+  --color-text-main: #0F172A;
+  /* Deep Charcoal Slate */
+  --color-text-muted: #64748B;
+  /* Secondary Clinical Label */
+  --color-text-inverse: #FFFFFF;
+  /* White on Dark / Ocean Teal */
+  --color-text-brand: #0A4D68;
+  /* Primary Brand Heading */
 
   /* Healthcare Status & Indicators */
-  --color-status-success: #059669;   /* Emerald Green (Confirmed / Verified) */
+  --color-status-success: #059669;
+  /* Emerald Green (Confirmed / Verified) */
   --color-status-success-bg: #ECFDF5;
-  --color-status-warning: #D97706;   /* Amber (Pending / Expiring) */
+  --color-status-warning: #D97706;
+  /* Amber (Pending / Expiring) */
   --color-status-warning-bg: #FFFBEB;
-  --color-status-danger: #DC2626;    /* Crimson Red (Allergy Alert / Revoked) */
+  --color-status-danger: #DC2626;
+  /* Crimson Red (Allergy Alert / Revoked) */
   --color-status-danger-bg: #FEF2F2;
-  --color-status-info: #0284C7;      /* Sky Blue (System / Notice) */
+  --color-status-info: #0284C7;
+  /* Sky Blue (System / Notice) */
   --color-status-info-bg: #F0F9FF;
 
   /* Shadows & Elevation */
@@ -47,7 +71,8 @@
   /* Radii */
   --radius-sm: 8px;
   --radius-md: 12px;
-  --radius-card: 20px;               /* 20px border radius as defined in doc */
+  --radius-card: 20px;
+  /* 20px border radius as defined in doc */
   --radius-pill: 9999px;
 
   /* Fonts */
@@ -61,16 +86,23 @@
 :root[data-theme="dark"],
 body.dark-theme,
 html.dark-theme {
-  --color-bg-app: #031B26;           /* Deep Oceanic Night Canvas */
-  --color-surface-card: #082635;     /* Navy Slate Card */
-  --color-surface-tint: #0B3347;     /* Dark Teal Panel Tint */
-  --color-surface-hover: #0E3E56;    /* Hover State */
+  --color-bg-app: #031B26;
+  /* Deep Oceanic Night Canvas */
+  --color-surface-card: #082635;
+  /* Navy Slate Card */
+  --color-surface-tint: #0B3347;
+  /* Dark Teal Panel Tint */
+  --color-surface-subtle: #0B3347;
+  --color-surface-hover: #0E3E56;
+  /* Hover State */
   --color-border-subtle: rgba(5, 191, 219, 0.16);
   --color-border-focus: #05BFDB;
   --color-border-accent: #05BFDB;
 
-  --color-text-main: #F8FAFC;        /* Crisp Bright White */
-  --color-text-muted: #94A3B8;       /* Slate Grey */
+  --color-text-main: #F8FAFC;
+  /* Crisp Bright White */
+  --color-text-muted: #94A3B8;
+  /* Slate Grey */
   --color-text-inverse: #0F172A;
   --color-text-brand: #05BFDB;
 
@@ -92,13 +124,16 @@ html.dark-theme {
 /* --------------------------------------------------------------------------
    3. GLOBAL RESET & BASE STYLES
    -------------------------------------------------------------------------- */
-*, *::before, *::after {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
 }
 
-html, body {
+html,
+body {
   height: 100%;
   font-family: var(--font-latin);
   background-color: var(--color-bg-app);
@@ -365,7 +400,9 @@ body.rtl {
 }
 
 @keyframes medic-spin {
-  to { transform: rotate(360deg); }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
 /* --------------------------------------------------------------------------
@@ -388,8 +425,134 @@ body.rtl {
 }
 
 /* --------------------------------------------------------------------------
-   10. RESPONSIVE BREAKPOINTS
+   10. SHARED FORM & BUTTON UTILITIES (COMPATIBLE ACROSS WORKSPACE PAGES)
    -------------------------------------------------------------------------- */
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.form-group label,
+.form-label {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-text-main);
+
+  &.required::after {
+    content: ' *';
+    color: #DC2626;
+  }
+}
+
+.form-control {
+  width: 100%;
+  height: 44px;
+  padding: 0 0.9rem;
+  border-radius: 10px;
+  border: 1.5px solid var(--color-border-subtle);
+  background: var(--color-bg-app);
+  color: var(--color-text-main);
+  font-family: inherit;
+  font-size: 0.92rem;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+
+  &:focus {
+    outline: none;
+    border-color: var(--color-primary-base);
+    box-shadow: 0 0 0 3px rgba(8, 131, 149, 0.14);
+    background: var(--color-surface-card);
+  }
+
+  &::placeholder {
+    color: var(--color-text-muted);
+    opacity: 0.78;
+  }
+}
+
+textarea.form-control {
+  height: auto;
+  min-height: 96px;
+  padding: 0.7rem 0.9rem;
+  resize: vertical;
+  line-height: 1.55;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: 42px;
+  padding: 0 1.15rem;
+  border-radius: 10px;
+  font-family: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  border: 1.5px solid transparent;
+  transition: all 0.2s ease;
+  text-decoration: none;
+
+  .material-symbols-outlined {
+    font-size: 1.15rem;
+  }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+
+  &.btn-sm {
+    height: 36px;
+    padding: 0 0.85rem;
+    font-size: 0.82rem;
+  }
+}
+
+.btn-primary {
+  background: linear-gradient(135deg, var(--color-primary-dark), var(--color-primary-base));
+  color: #FFFFFF;
+  box-shadow: 0 4px 12px rgba(8, 131, 149, 0.24);
+
+  &:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 6px 16px rgba(8, 131, 149, 0.32);
+  }
+}
+
+.btn-secondary {
+  background: var(--color-surface-tint);
+  border-color: var(--color-border-subtle);
+  color: var(--color-text-main);
+
+  &:hover:not(:disabled) {
+    border-color: var(--color-primary-base);
+    color: var(--color-primary-base);
+  }
+}
+
+/* --------------------------------------------------------------------------
+   11. RESPONSIVE BREAKPOINTS & GLOBAL OVERFLOW SAFETY
+   -------------------------------------------------------------------------- */
+img,
+video,
+svg {
+  max-width: 100%;
+}
+
+.table-container {
+  width: 100%;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+.modal-dialog {
+  max-height: 92dvh;
+  overflow-y: auto;
+}
+
 @media (max-width: 768px) {
   .medic-card {
     padding: 1.25rem;
@@ -399,5 +562,28 @@ body.rtl {
   .medic-btn {
     padding: 0.65rem 1.1rem;
     font-size: 0.9rem;
+  }
+
+  .modal-backdrop {
+    padding: 0.75rem !important;
+  }
+
+  .modal-dialog {
+    padding: 1.25rem !important;
+  }
+
+  .modal-actions,
+  .modal-footer {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .btn {
+    white-space: normal;
+    text-align: center;
+    height: auto;
+    min-height: 40px;
+    padding: 0.55rem 0.9rem;
   }
 }

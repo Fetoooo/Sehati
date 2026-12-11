@@ -20,28 +20,28 @@ describe('LanguageService', () => {
     service = TestBed.inject(LanguageService);
   });
 
-  it('should be created with default en language', () => {
+  it('should be created with default ar language', () => {
     expect(service).toBeTruthy();
-    expect(service.currentLang()).toBe('en');
-    expect(service.isRtl()).toBeFalse();
-  });
-
-  it('should toggle language between en and ar', () => {
-    service.toggleLanguage();
     expect(service.currentLang()).toBe('ar');
     expect(service.isRtl()).toBeTrue();
-    expect(storageSpy.setItem).toHaveBeenCalledWith('sehati_lang', 'ar');
+  });
 
+  it('should toggle language between ar and en', () => {
     service.toggleLanguage();
     expect(service.currentLang()).toBe('en');
     expect(service.isRtl()).toBeFalse();
     expect(storageSpy.setItem).toHaveBeenCalledWith('sehati_lang', 'en');
+
+    service.toggleLanguage();
+    expect(service.currentLang()).toBe('ar');
+    expect(service.isRtl()).toBeTrue();
+    expect(storageSpy.setItem).toHaveBeenCalledWith('sehati_lang', 'ar');
   });
 
   it('should translate known keys correctly', () => {
-    expect(service.t('brandTitle')).toBe('SEHATI');
-    service.setLanguage('ar');
     expect(service.t('brandTitle')).toBe('صِحّتي');
+    service.setLanguage('en');
+    expect(service.t('brandTitle')).toBe('SEHATI');
   });
 
   it('should return the key itself if not found in dictionary', () => {

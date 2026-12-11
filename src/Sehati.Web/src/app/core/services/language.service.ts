@@ -122,7 +122,7 @@ export class LanguageService {
     if (saved === 'ar' || saved === 'en') {
       return saved;
     }
-    return 'en';
+    return 'ar';
   }
 
   public toggleLanguage(): void {

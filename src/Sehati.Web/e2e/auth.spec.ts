@@ -32,6 +32,9 @@ async function mockLogin(page: Page, status = 200): Promise<void> {
 }
 
 test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('sehati_lang', 'en');
+  });
   await page.route('**/api/**', async (route) => {
     const { pathname } = new URL(route.request().url());
     if (pathname === '/api/health') {

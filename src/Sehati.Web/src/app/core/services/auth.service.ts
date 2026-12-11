@@ -8,7 +8,8 @@ import {
   RegisterRequestDto,
   TokenResponseDto,
   UserDto,
-  UserRole
+  UserRole,
+  resolveRoleHomeRoute
 } from '../models/auth.models';
 
 const ACCESS_TOKEN_KEY = 'sehati_access_token';
@@ -132,5 +133,17 @@ export class AuthService {
   public hasRole(...roles: (UserRole | string)[]): boolean {
     const current = this.currentUserSignal();
     return !!current && roles.includes(current.roleName);
+  }
+
+  public getDefaultRouteForRole(role?: UserRole | string | null): string {
+    return resolveRoleHomeRoute(role ?? this.userRole());
+  }
+
+  public updateCurrentUserProfile(patch: Partial<UserDto>): void {
+    const current = this.currentUserSignal();
+    if (!current) return;
+    const updated = this.normalizeUser({ ...current, ...patch });
+    this.storage.setItem(USER_KEY, JSON.stringify(updated));
+    this.currentUserSignal.set(updated);
   }
 }
