@@ -105,6 +105,7 @@ test('password visibility control switches between hidden and visible text', asy
 });
 
 test('patient can review permissions, grant access, and revoke it', async ({ page }) => {
+  const futureExpiryIso = new Date(Date.now() + 7 * 86400000).toISOString();
   const initialPermissions = [
     {
       accessPermissionId: 21,
@@ -117,8 +118,8 @@ test('patient can review permissions, grant access, and revoke it', async ({ pag
       clinicId: null,
       clinicName: null,
       accessType: 1,
-      grantedAt: '2026-11-01T10:00:00Z',
-      expiresAt: '2026-12-08T10:00:00Z',
+      grantedAt: new Date(Date.now() - 3 * 86400000).toISOString(),
+      expiresAt: futureExpiryIso,
       status: 1
     }
   ];
@@ -138,7 +139,7 @@ test('patient can review permissions, grant access, and revoke it', async ({ pag
         doctorSpecialty: 'Internal Medicine',
         accessType: 1,
         grantedAt: new Date().toISOString(),
-        expiresAt: '2026-12-08T00:00:00Z'
+        expiresAt: futureExpiryIso
       })
     });
   });
