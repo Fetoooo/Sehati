@@ -3,6 +3,7 @@ import { Component, OnInit, inject, signal, ChangeDetectionStrategy } from '@ang
 import { FormsModule } from '@angular/forms';
 import { ClinicService } from '../../../core/services/clinic.service';
 import { LanguageService } from '../../../core/services/language.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { ClinicDto, DoctorDto, ReceptionistDto } from '../../../core/models/clinic.models';
 
 @Component({
@@ -313,6 +314,7 @@ import { ClinicDto, DoctorDto, ReceptionistDto } from '../../../core/models/clin
       box-shadow: var(--shadow-sm);
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 1.5rem;
 
       .facility-icon {
@@ -437,6 +439,12 @@ import { ClinicDto, DoctorDto, ReceptionistDto } from '../../../core/models/clin
       display: flex;
       background: var(--color-bg-app);
       border-bottom: 1px solid var(--color-border-subtle);
+      overflow-x: auto;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
 
       .tab-item {
         display: flex;
@@ -449,6 +457,8 @@ import { ClinicDto, DoctorDto, ReceptionistDto } from '../../../core/models/clin
         font-weight: 700;
         color: var(--color-text-muted);
         cursor: pointer;
+        white-space: nowrap;
+        flex-shrink: 0;
         border-bottom: 2px solid transparent;
 
         &.active {
@@ -642,17 +652,18 @@ import { ClinicDto, DoctorDto, ReceptionistDto } from '../../../core/models/clin
 export class ClinicAdminComponent implements OnInit {
   private clinicService = inject(ClinicService);
   public langService = inject(LanguageService);
+  private toastService = inject(ToastService);
 
   public activeTab: 'doctors' | 'receptionists' | 'shifts' = 'doctors';
   public showAffiliateModal = false;
 
   public clinic = signal<ClinicDto>({
     id: '1',
-    name: 'Sehati Specialized Central Polyclinic',
-    address: '15 Tahrir Square, Downtown',
+    name: 'Al-Nile Specialized Polyclinic',
+    address: '15 Nile Corniche, Maadi',
     city: 'Cairo',
     phoneNumber: '+20 2 2795 4321',
-    email: 'contact@sehati.clinic.eg',
+    email: 'contact@alnile-clinics.eg',
     licenseNumber: 'CL-88910-EG',
     openingTime: '08:00 AM',
     closingTime: '10:00 PM',
@@ -665,7 +676,7 @@ export class ClinicAdminComponent implements OnInit {
     {
       id: '1',
       userId: '2',
-      fullName: 'Dr. Sarah Smith',
+      fullName: 'Dr. Karim El-Shazly',
       phoneNumber: '01011112222',
       specialty: 'Internal Medicine & Cardiology',
       licenseNumber: 'MD-89102-EG',
@@ -675,7 +686,7 @@ export class ClinicAdminComponent implements OnInit {
     {
       id: '2',
       userId: '3',
-      fullName: 'Dr. Hesham Talaat',
+      fullName: 'Dr. Nadia Mansour',
       phoneNumber: '01033334444',
       specialty: 'Pediatrics',
       licenseNumber: 'MD-67210-EG',
@@ -685,7 +696,7 @@ export class ClinicAdminComponent implements OnInit {
     {
       id: '3',
       userId: '4',
-      fullName: 'Dr. Mona El-Khouly',
+      fullName: 'Dr. Salma Hegazy',
       phoneNumber: '01055556666',
       specialty: 'Obstetrics & Gynecology',
       licenseNumber: 'MD-55412-EG',
@@ -700,9 +711,9 @@ export class ClinicAdminComponent implements OnInit {
       userId: '10',
       fullName: 'Fatma Khaled',
       phoneNumber: '01099887766',
-      email: 'fatma.reception@sehati.gov.eg',
+      email: 'fatma.reception@alnile-clinics.eg',
       clinicId: '1',
-      clinicName: 'Sehati Specialized Central Polyclinic',
+      clinicName: 'Al-Nile Specialized Polyclinic',
       shiftHours: 'Morning (08:00 AM - 04:00 PM)'
     },
     {
@@ -710,9 +721,9 @@ export class ClinicAdminComponent implements OnInit {
       userId: '11',
       fullName: 'Karim Mostafa',
       phoneNumber: '01088776655',
-      email: 'karim.reception@sehati.gov.eg',
+      email: 'karim.reception@alnile-clinics.eg',
       clinicId: '1',
-      clinicName: 'Sehati Specialized Central Polyclinic',
+      clinicName: 'Al-Nile Specialized Polyclinic',
       shiftHours: 'Evening (04:00 PM - 10:00 PM)'
     }
   ]);
@@ -766,7 +777,9 @@ export class ClinicAdminComponent implements OnInit {
 
   submitAffiliation(): void {
     if (!this.newDoc.fullName || !this.newDoc.licenseNumber) {
-      alert(this.langService.isRtl() ? 'يرجى إدخال اسم الطبيب ورقم الترخيص' : 'Please fill in doctor name and license number.');
+      this.toastService.warning(
+        this.langService.isRtl() ? 'يرجى إدخال اسم الطبيب ورقم الترخيص' : 'Please fill in doctor name and license number.'
+      );
       return;
     }
 
@@ -784,7 +797,7 @@ export class ClinicAdminComponent implements OnInit {
     this.doctorsList.update(list => [...list, created]);
     this.showAffiliateModal = false;
 
-    alert(
+    this.toastService.success(
       this.langService.isRtl()
         ? `تم اعتماد وربط الطبيب ${created.fullName} بنجاح بالعيادة!`
         : `Dr. ${created.fullName} successfully affiliated with clinic!`

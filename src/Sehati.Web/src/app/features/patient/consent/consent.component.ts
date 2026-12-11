@@ -174,7 +174,7 @@ import { DoctorDto, ClinicDto } from '../../../core/models/clinic.models';
 
     .permissions-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
       gap: 1.5rem;
     }
 
@@ -195,6 +195,7 @@ import { DoctorDto, ClinicDto } from '../../../core/models/clinic.models';
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 0.75rem;
     }
 

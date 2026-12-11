@@ -6,6 +6,7 @@ import { ClinicalService } from '../../../core/services/clinical.service';
 import { LanguageService } from '../../../core/services/language.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { AppointmentService } from '../../../core/services/appointment.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { DiagnosisDto, CreateVisitDto, PrescriptionItemDto } from '../../../core/models/clinical.models';
 
 interface ICD10Option {
@@ -36,16 +37,12 @@ interface ICD10Option {
           </div>
         </div>
 
-        @if (errorMessage()) {
-          <div class="medic-alert alert-error" role="alert">{{ errorMessage() }}</div>
-        }
-
         <div class="header-actions">
-          <button class="btn btn-secondary" (click)="resetForm()">
+          <button type="button" class="btn btn-secondary" (click)="resetForm()">
             <span class="material-symbols-outlined">restart_alt</span>
             <span>{{ langService.isRtl() ? 'إعادة تعيين' : 'Reset' }}</span>
           </button>
-          <button class="btn btn-primary sign-btn" (click)="submitEncounter()" [disabled]="isSubmitting() || !appointmentReady()">
+          <button type="button" class="btn btn-primary sign-btn" (click)="submitEncounter()" [disabled]="isSubmitting() || !appointmentReady()">
             <span class="material-symbols-outlined">assignment_turned_in</span>
             <span>{{ isSubmitting()
               ? (langService.isRtl() ? 'جاري الحفظ والاعتماد...' : 'Signing Encounter...')
@@ -53,6 +50,13 @@ interface ICD10Option {
           </button>
         </div>
       </div>
+
+      @if (errorMessage()) {
+        <div class="medic-alert alert-error" role="alert">
+          <span class="material-symbols-outlined">info</span>
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
 
       <!-- Patient Unified Medical Header Banner -->
       <div class="patient-banner">
@@ -62,11 +66,11 @@ interface ICD10Option {
         <div class="patient-details">
           <div class="patient-name-row">
             <h2 class="patient-name">{{ patientName }}</h2>
-            <span class="unified-tag">
+            <span class="unified-tag" dir="ltr">
               <span class="material-symbols-outlined">verified</span>
               {{ unifiedId }}
             </span>
-            <span class="blood-pill">
+            <span class="blood-pill" dir="ltr">
               <span class="material-symbols-outlined">bloodtype</span>
               A+
             </span>
@@ -76,7 +80,7 @@ interface ICD10Option {
             <span>•</span>
             <span>{{ langService.isRtl() ? 'النوع: ذكر' : 'Gender: Male' }}</span>
             <span>•</span>
-            <span>{{ langService.isRtl() ? 'رقم الهاتف: 01012345678' : 'Phone: 01012345678' }}</span>
+            <span>{{ langService.isRtl() ? 'الهاتف:' : 'Phone:' }} <span dir="ltr">01012345678</span></span>
           </div>
         </div>
 
@@ -138,12 +142,12 @@ interface ICD10Option {
               <div class="vitals-grid">
                 <div class="vital-item" [class.abnormal]="systolicBp > 140 || diastolicBp > 90">
                   <label>{{ langService.isRtl() ? 'ضغط الدم (mmHg)' : 'Blood Pressure' }}</label>
-                  <div class="bp-inputs">
+                  <div class="bp-inputs" dir="ltr">
                     <input type="number" [(ngModel)]="systolicBp" placeholder="120" />
                     <span>/</span>
                     <input type="number" [(ngModel)]="diastolicBp" placeholder="80" />
                   </div>
-                  <span class="vital-unit">mmHg</span>
+                  <span class="vital-unit" dir="ltr">mmHg</span>
                 </div>
 
                 <div class="vital-item" [class.abnormal]="heartRate > 100 || heartRate < 55">
@@ -190,7 +194,7 @@ interface ICD10Option {
                 <div class="diag-search-col">
                   <select class="form-control" [(ngModel)]="selectedIcd10" (change)="onIcdSelected()">
                     <option value="">{{ langService.isRtl() ? '-- اختر من أشهر تصنيفات ICD-10 --' : '-- Common ICD-10 Diagnoses --' }}</option>
-                    @for (option of commonIcd10; track option) {
+                    @for (option of commonIcd10; track option.code) {
                       <option [value]="option.code">
                         {{ option.code }} - {{ option.name }}
                       </option>
@@ -206,7 +210,7 @@ interface ICD10Option {
                   </select>
                 </div>
 
-                <button class="btn btn-secondary add-diag-btn" (click)="addDiagnosis()">
+                <button type="button" class="btn btn-secondary add-diag-btn" (click)="addDiagnosis()">
                   <span class="material-symbols-outlined">add</span>
                   <span>{{ langService.isRtl() ? 'إضافة' : 'Add' }}</span>
                 </button>
@@ -224,7 +228,7 @@ interface ICD10Option {
                 <!-- List of Added Diagnoses -->
                 @if (diagnosesList.length > 0) {
                   <div class="diagnoses-chips-list">
-                    @for (diag of diagnosesList; track diag; let i = $index) {
+                    @for (diag of diagnosesList; track $index; let i = $index) {
                       <div class="diag-chip">
                         <span class="diag-type-pill" [class.primary]="diag.type === 'Primary'">{{ diag.type }}</span>
                         @if (diag.code) {
@@ -299,24 +303,24 @@ interface ICD10Option {
                     </div>
 
                     <!-- Digital Prescription Preview Pad Simulation -->
-                    <div class="rx-pad-preview">
+                    <div class="rx-pad-preview" dir="ltr">
                       <div class="pad-header">
                         <div class="clinic-info">
-                          <span class="clinic-name">SEHATI MEDICAL CLINIC</span>
-                          <span class="clinic-sub">Cairo, Egypt • License #EG-58492</span>
+                          <span class="clinic-name">AL-NILE SPECIALIZED POLYCLINIC</span>
+                          <span class="clinic-sub">Maadi, Cairo • License #EG-58492</span>
                         </div>
                         <div class="rx-symbol">℞</div>
                       </div>
 
                       <div class="pad-patient-info">
-                        <span><strong>Pt:</strong> {{ patientName }}</span>
-                        <span><strong>ID:</strong> {{ unifiedId }}</span>
+                        <span><strong>Pt:</strong> {{ patientName || '—' }}</span>
+                        <span><strong>ID:</strong> {{ unifiedId || '—' }}</span>
                         <span><strong>Date:</strong> {{ todayDate }}</span>
                       </div>
 
                       @if (prescriptionItems.length > 0) {
                         <div class="pad-meds-list">
-                          @for (item of prescriptionItems; track item; let idx = $index) {
+                          @for (item of prescriptionItems; track $index; let idx = $index) {
                             <div class="pad-med-item">
                               <div class="med-num">{{ idx + 1 }}.</div>
                               <div class="med-text">
@@ -396,6 +400,111 @@ interface ICD10Option {
       gap: 1.5rem;
     }
 
+    /* Core Form Controls & Buttons */
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.4rem;
+    }
+
+    .form-label {
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--color-text-main);
+
+      &.required::after {
+        content: ' *';
+        color: #DC2626;
+      }
+    }
+
+    .form-control {
+      width: 100%;
+      height: 44px;
+      padding: 0 0.9rem;
+      border-radius: 10px;
+      border: 1.5px solid var(--color-border-subtle);
+      background: var(--color-bg-app);
+      color: var(--color-text-main);
+      font-size: 0.9rem;
+      font-family: inherit;
+      box-sizing: border-box;
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+
+      &:focus {
+        outline: none;
+        border-color: var(--color-primary-base);
+        box-shadow: 0 0 0 3px rgba(8, 131, 149, 0.14);
+        background: var(--color-surface-card);
+      }
+
+      &::placeholder {
+        color: var(--color-text-muted);
+        opacity: 0.8;
+      }
+    }
+
+    textarea.form-control {
+      height: auto;
+      min-height: 98px;
+      padding: 0.7rem 0.9rem;
+      resize: vertical;
+      line-height: 1.55;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      height: 42px;
+      padding: 0 1.15rem;
+      border-radius: 10px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      border: 1.5px solid transparent;
+      transition: all 0.2s ease;
+
+      .material-symbols-outlined {
+        font-size: 1.15rem;
+      }
+
+      &:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+      }
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--color-primary-dark), var(--color-primary-base));
+      color: #FFFFFF;
+      box-shadow: 0 4px 12px rgba(8, 131, 149, 0.25);
+
+      &:hover:not(:disabled) {
+        transform: translateY(-1px);
+        box-shadow: 0 6px 16px rgba(8, 131, 149, 0.32);
+      }
+    }
+
+    .btn-secondary {
+      background: var(--color-surface-tint);
+      border-color: var(--color-border-subtle);
+      color: var(--color-text-main);
+
+      &:hover:not(:disabled) {
+        border-color: var(--color-primary-base);
+        color: var(--color-primary-base);
+      }
+    }
+
+    .add-med-form {
+      display: flex;
+      flex-direction: column;
+      gap: 0.9rem;
+    }
+
     .page-header {
       display: flex;
       justify-content: space-between;
@@ -441,6 +550,7 @@ interface ICD10Option {
     .header-actions {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 0.75rem;
 
       .sign-btn {
@@ -665,10 +775,13 @@ interface ICD10Option {
     /* Diagnoses Input */
     .diag-inputs-row {
       display: flex;
-      gap: 0.5rem;
+      align-items: center;
+      gap: 0.6rem;
+      flex-wrap: wrap;
 
-      .diag-search-col { flex: 2; }
-      .diag-type-col { flex: 1; }
+      .diag-search-col { flex: 2; min-width: min(100%, 220px); }
+      .diag-type-col { flex: 1; min-width: min(100%, 140px); }
+      .add-diag-btn { height: 44px; flex-shrink: 0; }
     }
 
     .diagnoses-chips-list {
@@ -898,12 +1011,7 @@ interface ICD10Option {
     /* RTL specific overrides */
     .encounter-page.rtl {
       direction: rtl;
-
-      .rx-pad-preview {
-        .pad-footer .doctor-signature-box {
-          align-items: flex-start;
-        }
-      }
+      text-align: right;
     }
 
     @media (max-width: 1000px) {
@@ -914,6 +1022,36 @@ interface ICD10Option {
         grid-template-columns: repeat(2, 1fr);
       }
     }
+
+    @media (max-width: 640px) {
+      .header-actions {
+        width: 100%;
+      }
+
+      .header-actions .btn {
+        flex: 1 1 100%;
+        width: 100%;
+        white-space: normal;
+        height: auto;
+        min-height: 44px;
+        padding: 0.55rem 0.9rem;
+      }
+
+      .vitals-grid,
+      .med-form-row,
+      .followup-box .followup-details {
+        grid-template-columns: 1fr;
+      }
+
+      .diag-inputs-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .add-diag-btn {
+        width: 100%;
+      }
+    }
   `]
 })
 export class EncounterBuilderComponent implements OnInit {
@@ -922,6 +1060,7 @@ export class EncounterBuilderComponent implements OnInit {
   private clinicalService = inject(ClinicalService);
   private authService = inject(AuthService);
   private appointmentService = inject(AppointmentService);
+  private toastService = inject(ToastService);
   public langService = inject(LanguageService);
 
   public isSubmitting = signal<boolean>(false);
@@ -1157,14 +1296,27 @@ export class EncounterBuilderComponent implements OnInit {
 
   private finishEncounter(): void {
     const prescriptionIssued = this.prescriptionItems.length > 0;
-    this.savedVisitId = null;
-    this.isSubmitting.set(false);
-    alert(
-      this.langService.isRtl()
-        ? (prescriptionIssued ? 'تم حفظ الكشف والتشخيصات والروشتة في السجل الطبي للمريض.' : 'تم حفظ الكشف والتشخيصات في السجل الطبي للمريض.')
-        : (prescriptionIssued ? 'The encounter, diagnoses, and prescription were saved to the patient record.' : 'The encounter and diagnoses were saved to the patient record.')
-    );
-    this.router.navigate(['/doctor/queue']);
+    const done = () => {
+      this.savedVisitId = null;
+      this.isSubmitting.set(false);
+      this.toastService.success(
+        this.langService.isRtl()
+          ? (prescriptionIssued ? 'تم حفظ الكشف والتشخيصات والروشتة في السجل الطبي للمريض.' : 'تم حفظ الكشف والتشخيصات في السجل الطبي للمريض.')
+          : (prescriptionIssued ? 'The encounter, diagnoses, and prescription were saved to the patient record.' : 'The encounter and diagnoses were saved to the patient record.'),
+        this.langService.isRtl() ? 'تم اعتماد الكشف' : 'Encounter Signed'
+      );
+      this.router.navigate(['/doctor/queue']);
+    };
+
+    if (this.appointmentId) {
+      this.appointmentService.updateStatus(this.appointmentId, 'Completed').subscribe({
+        next: () => done(),
+        error: () => done()
+      });
+      return;
+    }
+
+    done();
   }
 }
 

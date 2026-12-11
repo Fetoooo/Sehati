@@ -3,14 +3,20 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import {
   AllergyDto,
+  CreateAllergyPayload,
+  CreateMedicationPayload,
   CreatePatientDto,
+  CreateScanPayload,
+  CreateTestPayload,
   EmergencyProfileDto,
   MedicationDto,
   PaginatedResult,
   PatientDetailDto,
   PatientDto,
   ScanDto,
-  TestDto
+  TestDto,
+  UpdateEmergencyProfilePayload,
+  UpdatePatientPayload
 } from '../models/patient.models';
 
 @Injectable({
@@ -50,7 +56,7 @@ export class PatientService {
     return this.http.post<PatientDto>(this.baseUrl, dto);
   }
 
-  updatePatient(id: string, dto: Partial<CreatePatientDto>): Observable<PatientDto> {
+  updatePatient(id: string | number, dto: Partial<CreatePatientDto> | UpdatePatientPayload): Observable<PatientDto> {
     return this.http.put<PatientDto>(`${this.baseUrl}/${id}`, dto);
   }
 
@@ -59,16 +65,20 @@ export class PatientService {
     return this.http.get<EmergencyProfileDto>(`${this.emergencyUrl}/${unifiedId}`);
   }
 
+  updateEmergencyProfile(patientId: string | number, dto: UpdateEmergencyProfilePayload): Observable<EmergencyProfileDto> {
+    return this.http.put<EmergencyProfileDto>(`${this.baseUrl}/${patientId}/emergency-profile`, dto);
+  }
+
   // Allergies Sub-Resource
   getAllergies(patientId: string): Observable<AllergyDto[]> {
     return this.http.get<AllergyDto[]>(`${this.baseUrl}/${patientId}/allergies`);
   }
 
-  addAllergy(patientId: string, dto: Partial<AllergyDto>): Observable<AllergyDto> {
+  addAllergy(patientId: string | number, dto: CreateAllergyPayload | Partial<AllergyDto>): Observable<AllergyDto> {
     return this.http.post<AllergyDto>(`${this.baseUrl}/${patientId}/allergies`, dto);
   }
 
-  deleteAllergy(patientId: string, allergyId: string): Observable<void> {
+  deleteAllergy(patientId: string | number, allergyId: string | number): Observable<void> {
     return this.http.delete<void>(`${this.baseUrl}/${patientId}/allergies/${allergyId}`);
   }
 
@@ -77,8 +87,12 @@ export class PatientService {
     return this.http.get<MedicationDto[]>(`${this.baseUrl}/${patientId}/medications`);
   }
 
-  addMedication(patientId: string, dto: Partial<MedicationDto>): Observable<MedicationDto> {
+  addMedication(patientId: string | number, dto: CreateMedicationPayload | Partial<MedicationDto>): Observable<MedicationDto> {
     return this.http.post<MedicationDto>(`${this.baseUrl}/${patientId}/medications`, dto);
+  }
+
+  deleteMedication(patientId: string | number, medicationId: string | number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${patientId}/medications/${medicationId}`);
   }
 
   // Tests Sub-Resource
@@ -86,8 +100,12 @@ export class PatientService {
     return this.http.get<TestDto[]>(`${this.baseUrl}/${patientId}/tests`);
   }
 
-  addLabTest(patientId: string, dto: Partial<TestDto>): Observable<TestDto> {
+  addLabTest(patientId: string | number, dto: CreateTestPayload | Partial<TestDto>): Observable<TestDto> {
     return this.http.post<TestDto>(`${this.baseUrl}/${patientId}/tests`, dto);
+  }
+
+  deleteLabTest(patientId: string | number, testId: string | number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${patientId}/tests/${testId}`);
   }
 
   // Scans Sub-Resource
@@ -95,8 +113,12 @@ export class PatientService {
     return this.http.get<ScanDto[]>(`${this.baseUrl}/${patientId}/scans`);
   }
 
-  addScan(patientId: string, dto: Partial<ScanDto>): Observable<ScanDto> {
+  addScan(patientId: string | number, dto: CreateScanPayload | Partial<ScanDto>): Observable<ScanDto> {
     return this.http.post<ScanDto>(`${this.baseUrl}/${patientId}/scans`, dto);
+  }
+
+  deleteScan(patientId: string | number, scanId: string | number): Observable<void> {
+    return this.http.delete<void>(`${this.baseUrl}/${patientId}/scans/${scanId}`);
   }
 }
 

@@ -59,11 +59,27 @@ export interface RescheduleAppointmentDto {
   reason?: string | null;
 }
 
+export interface DailyQueueItemApiDto {
+  queueNumber: number;
+  appointmentId: number;
+  patientId: number;
+  patientName: string;
+  unifiedPatientId: string;
+  doctorId: number;
+  doctorName: string;
+  appointmentDate: string;
+  startTime: string;
+  status: number | AppointmentStatus;
+}
+
 export interface DailyQueueItemDto {
   appointmentId: string;
+  patientId?: number;
+  doctorId?: number;
   queueNumber: number;
   patientName: string;
   unifiedPatientId: string;
+  startTime?: string;
   appointmentTime: string;
   status: AppointmentStatus;
   doctorName: string;

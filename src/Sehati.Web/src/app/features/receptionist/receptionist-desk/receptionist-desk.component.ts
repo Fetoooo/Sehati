@@ -6,8 +6,9 @@ import { PatientService } from '../../../core/services/patient.service';
 import { AppointmentService } from '../../../core/services/appointment.service';
 import { ClinicService } from '../../../core/services/clinic.service';
 import { LanguageService } from '../../../core/services/language.service';
-import { PatientDto, CreatePatientDto } from '../../../core/models/patient.models';
-import { DailyQueueItemDto } from '../../../core/models/appointment.models';
+import { ToastService } from '../../../core/services/toast.service';
+import { PatientDto, CreatePatientDto, bloodTypeToEnum, formatBloodType } from '../../../core/models/patient.models';
+import { DailyQueueItemDto, AppointmentStatus } from '../../../core/models/appointment.models';
 import { DoctorDto } from '../../../core/models/clinic.models';
 
 @Component({
@@ -105,15 +106,19 @@ import { DoctorDto } from '../../../core/models/clinic.models';
                 <div class="info-col">
                   <div class="found-name-row">
                     <h3>{{ foundPatient.fullName }}</h3>
-                    <span class="uid-tag">{{ foundPatient.unifiedPatientId }}</span>
-                    <span class="blood-tag">{{ foundPatient.bloodType || 'A+' }}</span>
+                    <span class="uid-tag" dir="ltr">{{ foundPatient.unifiedPatientId }}</span>
+                    <span class="blood-tag" dir="ltr">{{ formatBlood(foundPatient.bloodType) || (langService.isRtl() ? 'غير محدد' : 'N/A') }}</span>
                   </div>
                   <div class="found-meta-row">
-                    <span>{{ langService.isRtl() ? 'الرقم القومي:' : 'National ID:' }} {{ foundPatient.nationalId }}</span>
-                    <span>•</span>
-                    <span>{{ langService.isRtl() ? 'الهاتف:' : 'Phone:' }} {{ foundPatient.phoneNumber }}</span>
-                    <span>•</span>
-                    <span>{{ langService.isRtl() ? 'تاريخ الميلاد:' : 'DOB:' }} {{ foundPatient.dateOfBirth }}</span>
+                    @if (foundPatient.nationalId) {
+                      <span>{{ langService.isRtl() ? 'الرقم القومي:' : 'National ID:' }} <span dir="ltr">{{ foundPatient.nationalId }}</span></span>
+                      <span>•</span>
+                    }
+                    <span>{{ langService.isRtl() ? 'الهاتف:' : 'Phone:' }} <span dir="ltr">{{ foundPatient.phone || foundPatient.phoneNumber || '—' }}</span></span>
+                    @if (foundPatient.dateOfBirth) {
+                      <span>•</span>
+                      <span>{{ langService.isRtl() ? 'تاريخ الميلاد:' : 'DOB:' }} <span dir="ltr">{{ foundPatient.dateOfBirth }}</span></span>
+                    }
                   </div>
                 </div>
               </div>
@@ -121,9 +126,9 @@ import { DoctorDto } from '../../../core/models/clinic.models';
               <div class="checkin-controller">
                 <div class="ctrl-field">
                   <label>{{ langService.isRtl() ? 'اختر الطبيب المعالج:' : 'Assign to Doctor:' }}</label>
-                  <select [(ngModel)]="assignedDoctorId">
-                    @for (doc of doctorsList; track doc) {
-                      <option [value]="doc.id">
+                  <select [(ngModel)]="assignedDoctorId" class="form-control">
+                    @for (doc of doctorsList; track doc.doctorId || doc.id || $index) {
+                      <option [value]="doc.doctorId ?? doc.id">
                         {{ doc.fullName }} ({{ doc.specialty }})
                       </option>
                     }
@@ -165,7 +170,7 @@ import { DoctorDto } from '../../../core/models/clinic.models';
                 </tr>
               </thead>
               <tbody>
-                @for (item of todayQueue(); track item; let idx = $index) {
+                @for (item of todayQueue(); track item.appointmentId; let idx = $index) {
                   <tr>
                     <td>
                       <span class="queue-token-pill">#{{ item.queueNumber || (idx + 1) }}</span>
@@ -178,24 +183,38 @@ import { DoctorDto } from '../../../core/models/clinic.models';
                     <td>{{ item.appointmentTime }}</td>
                     <td>
                       <span class="status-badge" [ngClass]="item.status.toLowerCase()">
-                        {{ item.status }}
+                        {{ getStatusLabel(item.status) }}
                       </span>
                     </td>
                     <td class="actions-cell">
-                      <button
-                        class="icon-action-btn"
-                        [title]="langService.isRtl() ? 'استدعاء المريض' : 'Call Patient'"
-                        (click)="callPatient(item)"
-                        >
-                        <span class="material-symbols-outlined">campaign</span>
-                      </button>
-                      <button
-                        class="icon-action-btn complete"
-                        [title]="langService.isRtl() ? 'تحديد كمكتمل' : 'Mark Completed'"
-                        (click)="completePatient(item)"
-                        >
-                        <span class="material-symbols-outlined">check_circle</span>
-                      </button>
+                      @if (item.status === 'Pending') {
+                        <button
+                          type="button"
+                          class="icon-action-btn"
+                          [disabled]="updatingId() === item.appointmentId"
+                          [title]="langService.isRtl() ? 'استدعاء المريض' : 'Call Patient'"
+                          (click)="callPatient(item)"
+                          >
+                          <span class="material-symbols-outlined">campaign</span>
+                        </button>
+                      }
+                      @if (item.status !== 'Completed') {
+                        <button
+                          type="button"
+                          class="icon-action-btn complete"
+                          [disabled]="updatingId() === item.appointmentId"
+                          [title]="langService.isRtl() ? 'تحديد كمكتمل' : 'Mark Completed'"
+                          (click)="completePatient(item)"
+                          >
+                          <span class="material-symbols-outlined">check_circle</span>
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                } @empty {
+                  <tr>
+                    <td colspan="7" class="empty-queue-cell">
+                      {{ langService.isRtl() ? 'لا توجد حجوزات مسجلة في طابور اليوم حتى الآن.' : 'No appointments checked in for today yet.' }}
                     </td>
                   </tr>
                 }
@@ -225,23 +244,23 @@ import { DoctorDto } from '../../../core/models/clinic.models';
                   </div>
                   <div class="form-group">
                     <label class="required">{{ langService.isRtl() ? 'الرقم القومي (14 رقم)' : 'National ID (14 digits)' }}</label>
-                    <input type="text" class="form-control" maxlength="14" [(ngModel)]="newReg.nationalId" placeholder="29805121601234" />
+                    <input type="text" dir="ltr" class="form-control" maxlength="14" [(ngModel)]="newReg.nationalId" placeholder="29805121601234" />
                   </div>
                 </div>
                 <div class="form-grid-2">
                   <div class="form-group">
                     <label class="required">{{ langService.isRtl() ? 'رقم الهاتف المحمول' : 'Phone Number' }}</label>
-                    <input type="tel" class="form-control" [(ngModel)]="newReg.phoneNumber" placeholder="01012345678" />
+                    <input type="tel" dir="ltr" class="form-control" [(ngModel)]="newReg.phoneNumber" placeholder="01012345678" />
                   </div>
                   <div class="form-group">
                     <label>{{ langService.isRtl() ? 'البريد الإلكتروني (اختياري)' : 'Email Address' }}</label>
-                    <input type="email" class="form-control" [(ngModel)]="newReg.email" placeholder="patient@example.com" />
+                    <input type="email" dir="ltr" class="form-control" [(ngModel)]="newReg.email" placeholder="patient@example.com" />
                   </div>
                 </div>
                 <div class="form-grid-3">
                   <div class="form-group">
                     <label class="required">{{ langService.isRtl() ? 'تاريخ الميلاد' : 'Date of Birth' }}</label>
-                    <input type="date" class="form-control" [(ngModel)]="newReg.dateOfBirth" />
+                    <input type="date" dir="ltr" class="form-control" [(ngModel)]="newReg.dateOfBirth" />
                   </div>
                   <div class="form-group">
                     <label class="required">{{ langService.isRtl() ? 'النوع' : 'Gender' }}</label>
@@ -252,7 +271,7 @@ import { DoctorDto } from '../../../core/models/clinic.models';
                   </div>
                   <div class="form-group">
                     <label>{{ langService.isRtl() ? 'فصيلة الدم' : 'Blood Type' }}</label>
-                    <select class="form-control" [(ngModel)]="newReg.bloodType">
+                    <select class="form-control" dir="ltr" [(ngModel)]="newReg.bloodType">
                       <option value="A+">A+</option>
                       <option value="A-">A-</option>
                       <option value="B+">B+</option>
@@ -267,11 +286,11 @@ import { DoctorDto } from '../../../core/models/clinic.models';
                 <div class="form-grid-2">
                   <div class="form-group">
                     <label>{{ langService.isRtl() ? 'اسم جهة اتصال الطوارئ' : 'Emergency Contact Name' }}</label>
-                    <input type="text" class="form-control" [(ngModel)]="newReg.emergencyContactName" placeholder="Mona Hassan" />
+                    <input type="text" class="form-control" [(ngModel)]="newReg.emergencyContactName" placeholder="Nadia Hassan" />
                   </div>
                   <div class="form-group">
                     <label>{{ langService.isRtl() ? 'هاتف جهة اتصال الطوارئ' : 'Emergency Contact Phone' }}</label>
-                    <input type="tel" class="form-control" [(ngModel)]="newReg.emergencyContactPhone" placeholder="01098765432" />
+                    <input type="tel" dir="ltr" class="form-control" [(ngModel)]="newReg.emergencyContactPhone" placeholder="01098765432" />
                   </div>
                 </div>
               </div>
@@ -429,6 +448,8 @@ import { DoctorDto } from '../../../core/models/clinic.models';
 
         input {
           flex: 1;
+          min-width: 0;
+          width: 100%;
           border: none;
           background: none;
           font-size: 1rem;
@@ -513,7 +534,7 @@ import { DoctorDto } from '../../../core/models/clinic.models';
           flex-direction: column;
           gap: 0.35rem;
           flex: 1;
-          min-width: 250px;
+          min-width: min(100%, 250px);
 
           label {
             font-size: 0.8rem;
@@ -549,6 +570,8 @@ import { DoctorDto } from '../../../core/models/clinic.models';
         display: flex;
         justify-content: space-between;
         align-items: center;
+        flex-wrap: wrap;
+        gap: 0.75rem;
         padding: 1.25rem 1.5rem;
         border-bottom: 1px solid var(--color-border-subtle);
 
@@ -657,7 +680,19 @@ import { DoctorDto } from '../../../core/models/clinic.models';
             color: #059669;
             border-color: #059669;
           }
+
+          &:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+          }
         }
+      }
+
+      .empty-queue-cell {
+        text-align: center;
+        padding: 2.25rem 1rem;
+        color: var(--color-text-muted);
+        font-weight: 600;
       }
     }
 
@@ -739,6 +774,21 @@ import { DoctorDto } from '../../../core/models/clinic.models';
       gap: 1rem;
     }
 
+    @media (max-width: 640px) {
+      .form-grid-2,
+      .form-grid-3 {
+        grid-template-columns: 1fr;
+      }
+
+      .found-header {
+        flex-wrap: wrap;
+      }
+
+      .checkin-controller .checkin-btn {
+        width: 100%;
+      }
+    }
+
     /* RTL */
     .desk-page.rtl {
       direction: rtl;
@@ -754,6 +804,7 @@ export class ReceptionistDeskComponent implements OnInit {
   private appointmentService = inject(AppointmentService);
   private clinicService = inject(ClinicService);
   public langService = inject(LanguageService);
+  private toastService = inject(ToastService);
 
   public searchQuery = '';
   public foundPatient: PatientDto | null = null;
@@ -761,12 +812,14 @@ export class ReceptionistDeskComponent implements OnInit {
 
   public showRegisterModal = false;
   public isSaving = signal<boolean>(false);
+  public isCheckingIn = signal<boolean>(false);
+  public updatingId = signal<string | null>(null);
 
   public doctorsList: DoctorDto[] = [
     {
       id: '1',
       userId: '2',
-      fullName: 'Dr. Sarah Smith',
+      fullName: 'Dr. Karim El-Shazly',
       phoneNumber: '01011112222',
       specialty: 'Internal Medicine & Cardiology',
       licenseNumber: 'MD-89102-EG',
@@ -775,7 +828,7 @@ export class ReceptionistDeskComponent implements OnInit {
     {
       id: '2',
       userId: '3',
-      fullName: 'Dr. Hesham Talaat',
+      fullName: 'Dr. Nadia Mansour',
       phoneNumber: '01033334444',
       specialty: 'Pediatrics',
       licenseNumber: 'MD-67210-EG',
@@ -816,47 +869,35 @@ export class ReceptionistDeskComponent implements OnInit {
     const today = new Date().toISOString().split('T')[0];
     this.appointmentService.getDailyQueue('1', today).subscribe({
       next: data => {
-        if (data && data.length > 0) {
-          this.todayQueue.set(data);
-        } else {
-          this.seedInitialQueue();
-        }
+        this.todayQueue.set(data ?? []);
       },
-      error: () => this.seedInitialQueue()
+      error: () => {
+        this.todayQueue.set([]);
+        this.toastService.error(
+          this.langService.isRtl()
+            ? 'تعذر تحميل طابور العيادة من الخادم.'
+            : 'Could not load clinic queue from server.'
+        );
+      }
     });
   }
 
-  private seedInitialQueue(): void {
-    const mocks: DailyQueueItemDto[] = [
-      {
-        appointmentId: '101',
-        queueNumber: 1,
-        patientName: 'Ahmed Mahmoud Hassan',
-        unifiedPatientId: 'SH-2026-000101',
-        appointmentTime: '09:00 AM',
-        status: 'Completed',
-        doctorName: 'Dr. Sarah Smith'
-      },
-      {
-        appointmentId: '102',
-        queueNumber: 2,
-        patientName: 'Mona Youssef El-Sayed',
-        unifiedPatientId: 'SH-2026-000102',
-        appointmentTime: '09:30 AM',
-        status: 'Confirmed',
-        doctorName: 'Dr. Sarah Smith'
-      },
-      {
-        appointmentId: '103',
-        queueNumber: 3,
-        patientName: 'Tarek Zaki Ibrahim',
-        unifiedPatientId: 'SH-2026-000103',
-        appointmentTime: '10:00 AM',
-        status: 'Pending',
-        doctorName: 'Dr. Sarah Smith'
-      }
-    ];
-    this.todayQueue.set(mocks);
+  getStatusLabel(status: AppointmentStatus): string {
+    const isAr = this.langService.isRtl();
+    switch (status) {
+      case 'Pending':
+        return isAr ? 'في الانتظار' : 'Waiting';
+      case 'Confirmed':
+        return isAr ? 'قيد الكشف' : 'In Consultation';
+      case 'Completed':
+        return isAr ? 'مكتمل' : 'Completed';
+      case 'Cancelled':
+        return isAr ? 'ملغي' : 'Cancelled';
+      case 'NoShow':
+        return isAr ? 'لم يحضر' : 'No Show';
+      default:
+        return status;
+    }
   }
 
   loadDoctors(): void {
@@ -864,86 +905,166 @@ export class ReceptionistDeskComponent implements OnInit {
       next: docs => {
         if (docs && docs.length > 0) {
           this.doctorsList = docs;
+          this.assignedDoctorId = String(docs[0].doctorId ?? docs[0].id ?? '1');
         }
       }
     });
+  }
+
+  formatBlood(value?: string | number | null): string {
+    return formatBloodType(value);
   }
 
   searchPatient(): void {
-    if (!this.searchQuery.trim()) return;
+    const q = this.searchQuery.trim();
+    if (!q) return;
 
-    this.patientService.getPatients(1, 10, this.searchQuery.trim()).subscribe({
-      next: res => {
-        if (res && res.items && res.items.length > 0) {
-          this.foundPatient = res.items[0];
+    this.patientService.searchPatients(q).subscribe({
+      next: results => {
+        if (results && results.length > 0) {
+          this.foundPatient = results[0];
         } else {
-          this.mockPatientLookup(this.searchQuery.trim());
+          this.foundPatient = null;
+          this.toastService.warning(
+            this.langService.isRtl()
+              ? `لم يتم العثور على مريض مطابق للبحث: ${q}`
+              : `No patient matched search query: ${q}`
+          );
         }
       },
       error: () => {
-        this.mockPatientLookup(this.searchQuery.trim());
+        this.foundPatient = null;
+        this.toastService.error(
+          this.langService.isRtl()
+            ? 'تعذر البحث عن المريض الآن. تأكد من الاتصال وحاول مرة أخرى.'
+            : 'Failed to search patients on server.'
+        );
       }
     });
   }
 
-  private mockPatientLookup(query: string): void {
-    this.foundPatient = {
-      id: '1',
-      unifiedPatientId: query.startsWith('SH') ? query : 'SH-2026-000101',
-      nationalId: '29805121601234',
-      fullName: 'Ahmed Mahmoud Hassan',
-      phoneNumber: '01012345678',
-      email: 'ahmed.patient@sehati.gov.eg',
-      dateOfBirth: '1988-06-12',
-      gender: 1,
-      bloodType: 'A+',
-      emergencyContactName: 'Mona Hassan (Sister)',
-      emergencyContactPhone: '01098765432',
-      createdAt: '2026-11-01'
+  private computeNextAvailableSlot(doctorId: number): { startTime: string; endTime: string } {
+    const occupiedStarts = new Set<number>();
+    for (const item of this.todayQueue()) {
+      if (Number(item.doctorId) !== doctorId || !item.startTime) continue;
+      const [hStr, mStr] = item.startTime.split(':');
+      const hh = Number(hStr);
+      const mm = Number(mStr || '0');
+      if (!Number.isNaN(hh)) {
+        occupiedStarts.add(hh * 60 + mm);
+      }
+    }
+
+    let slotMinutes = 9 * 60;
+    while (occupiedStarts.has(slotMinutes) && slotMinutes < 22 * 60) {
+      slotMinutes += 30;
+    }
+
+    const toTimeOnly = (mins: number) => {
+      const h = Math.floor(mins / 60);
+      const m = mins % 60;
+      return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00`;
+    };
+
+    return {
+      startTime: toTimeOnly(slotMinutes),
+      endTime: toTimeOnly(slotMinutes + 30)
     };
   }
 
   checkInPatient(): void {
-    if (!this.foundPatient) return;
+    if (!this.foundPatient || this.isCheckingIn()) return;
 
-    const currentCount = this.todayQueue().length;
-    const doc = this.doctorsList.find(d => d.id === this.assignedDoctorId);
+    const patientId = Number(this.foundPatient.patientId ?? this.foundPatient.id);
+    const doctorId = Number(this.assignedDoctorId || '1');
+    const clinicId = 1;
+    const today = new Date().toISOString().split('T')[0];
 
-    const newItem: DailyQueueItemDto = {
-      appointmentId: (currentCount + 101).toString(),
-      queueNumber: currentCount + 1,
-      patientName: this.foundPatient.fullName,
-      unifiedPatientId: this.foundPatient.unifiedPatientId,
-      appointmentTime: new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: 'numeric' }).format(new Date()),
-      status: 'Pending',
-      doctorName: doc?.fullName || 'Dr. Sarah Smith'
-    };
+    if (!patientId || !doctorId) {
+      this.toastService.warning(
+        this.langService.isRtl() ? 'يرجى تحديد المريض والطبيب المعالج.' : 'Please select a patient and doctor.'
+      );
+      return;
+    }
 
-    this.todayQueue.update(list => [...list, newItem]);
+    const { startTime, endTime } = this.computeNextAvailableSlot(doctorId);
+    this.isCheckingIn.set(true);
 
-    alert(
-      this.langService.isRtl()
-        ? `تم تسجيل دخول المريض بنجاح! رقم الطابور المخصص: #${newItem.queueNumber}`
-        : `Patient checked in successfully! Assigned Queue Token: #${newItem.queueNumber}`
-    );
+    this.appointmentService.createAppointment({
+      patientId,
+      doctorId,
+      clinicId,
+      appointmentDate: today,
+      startTime,
+      endTime,
+      notes: 'Reception desk check-in'
+    }).subscribe({
+      next: () => {
+        this.isCheckingIn.set(false);
+        this.loadQueue();
+        const checkedInName = this.foundPatient?.fullName || '';
+        this.foundPatient = null;
+        this.searchQuery = '';
+        this.toastService.success(
+          this.langService.isRtl()
+            ? `تم تسجيل دخول ${checkedInName} وإضافته لطابور اليوم بنجاح.`
+            : `${checkedInName} checked in and added to today's queue.`
+        );
+      },
+      error: (err) => {
+        this.isCheckingIn.set(false);
+        const detail = err?.error?.detail || err?.error?.title;
+        this.toastService.error(
+          detail ||
+          (this.langService.isRtl()
+            ? 'تعذر تسجيل المريض في طابور اليوم. تأكد من عدم وجود تعارض في المواعيد.'
+            : 'Could not check patient into today’s queue.')
+        );
+      }
+    });
+  }
 
-    this.foundPatient = null;
-    this.searchQuery = '';
+  private updateQueueStatus(item: DailyQueueItemDto, status: AppointmentStatus, onSuccess: () => void): void {
+    if (this.updatingId() === item.appointmentId) return;
+    this.updatingId.set(item.appointmentId);
+
+    this.appointmentService.updateStatus(item.appointmentId, status).subscribe({
+      next: () => {
+        this.updatingId.set(null);
+        this.todayQueue.update(list =>
+          list.map(q => (q.appointmentId === item.appointmentId ? { ...q, status } : q))
+        );
+        onSuccess();
+      },
+      error: () => {
+        this.updatingId.set(null);
+        this.toastService.error(
+          this.langService.isRtl()
+            ? 'تعذر تحديث حالة الموعد على الخادم.'
+            : 'Failed to update appointment status on server.'
+        );
+      }
+    });
   }
 
   callPatient(item: DailyQueueItemDto): void {
-    item.status = 'Confirmed';
-    this.todayQueue.update(list => [...list]);
-    alert(
-      this.langService.isRtl()
-        ? `تم استدعاء المريض #${item.queueNumber} (${item.patientName}) لغرفة الكشف.`
-        : `Calling Patient #${item.queueNumber} (${item.patientName}) to consultation room.`
-    );
+    this.updateQueueStatus(item, 'Confirmed', () => {
+      this.toastService.info(
+        this.langService.isRtl()
+          ? `تم استدعاء المريض #${item.queueNumber} (${item.patientName}) لغرفة الكشف.`
+          : `Calling Patient #${item.queueNumber} (${item.patientName}) to consultation room.`
+      );
+    });
   }
 
   completePatient(item: DailyQueueItemDto): void {
-    item.status = 'Completed';
-    this.todayQueue.update(list => [...list]);
+    this.updateQueueStatus(item, 'Completed', () => {
+      this.toastService.success(
+        this.langService.isRtl()
+          ? `تم تحديد كشف المريض #${item.queueNumber} (${item.patientName}) كمكتمل.`
+          : `Marked Patient #${item.queueNumber} (${item.patientName}) as completed.`
+      );
+    });
   }
 
   openRegisterModal(): void {
@@ -963,47 +1084,43 @@ export class ReceptionistDeskComponent implements OnInit {
 
   submitRegister(): void {
     if (!this.newReg.fullName || !this.newReg.nationalId || !this.newReg.phoneNumber) {
-      alert(this.langService.isRtl() ? 'يرجى استكمال البيانات الإلزامية المطلوبة' : 'Please complete all required fields.');
+      this.toastService.warning(
+        this.langService.isRtl() ? 'يرجى استكمال البيانات الإلزامية المطلوبة' : 'Please complete all required fields.'
+      );
       return;
     }
 
     this.isSaving.set(true);
 
-    this.patientService.createPatient(this.newReg).subscribe({
+    const payload: any = {
+      fullName: this.newReg.fullName.trim(),
+      phone: (this.newReg.phoneNumber || '').trim(),
+      email: this.newReg.email?.trim() || null,
+      dateOfBirth: this.newReg.dateOfBirth,
+      gender: Number(this.newReg.gender || 1),
+      bloodType: bloodTypeToEnum(this.newReg.bloodType),
+      emergencyContact: this.newReg.emergencyContactName?.trim() || null
+    };
+
+    this.patientService.createPatient(payload).subscribe({
       next: created => {
         this.isSaving.set(false);
         this.showRegisterModal = false;
         this.foundPatient = created;
-        alert(
+        this.toastService.success(
           this.langService.isRtl()
             ? `تم تسجيل المريض بنجاح وتم توليد الكود الطبي الموحد: ${created.unifiedPatientId}`
             : `Patient registered successfully! Generated Unified Health ID: ${created.unifiedPatientId}`
         );
       },
-      error: () => {
-        // Fallback mock generation
-        const generatedUid = `SH-2026-${Math.floor(100000 + Math.random() * 900000)}`;
+      error: (err) => {
         this.isSaving.set(false);
-        this.showRegisterModal = false;
-        this.foundPatient = {
-          id: Math.floor(Math.random() * 1000).toString(),
-          unifiedPatientId: generatedUid,
-          nationalId: this.newReg.nationalId,
-          fullName: this.newReg.fullName,
-          phoneNumber: this.newReg.phoneNumber,
-          email: this.newReg.email,
-          dateOfBirth: this.newReg.dateOfBirth,
-          gender: this.newReg.gender,
-          bloodType: this.newReg.bloodType,
-          emergencyContactName: this.newReg.emergencyContactName,
-          emergencyContactPhone: this.newReg.emergencyContactPhone,
-          createdAt: new Date().toISOString()
-        };
-
-        alert(
-          this.langService.isRtl()
-            ? `تم تسجيل المريض وتوليد الكود الطبي الموحد: ${generatedUid}`
-            : `Patient registered and generated Unified Health ID: ${generatedUid}`
+        const detail = err?.error?.detail || err?.error?.title;
+        this.toastService.error(
+          detail ||
+          (this.langService.isRtl()
+            ? 'تعذر تسجيل المريض الجديد على الخادم. تحقق من البيانات وحاول مرة أخرى.'
+            : 'Could not register new patient on server. Please check inputs and retry.')
         );
       }
     });

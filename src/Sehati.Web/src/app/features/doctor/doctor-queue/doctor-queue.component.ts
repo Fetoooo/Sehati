@@ -5,6 +5,7 @@ import { FormsModule } from '@angular/forms';
 import { AppointmentService } from '../../../core/services/appointment.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { LanguageService } from '../../../core/services/language.service';
+import { ToastService } from '../../../core/services/toast.service';
 import { DailyQueueItemDto, AppointmentStatus } from '../../../core/models/appointment.models';
 
 interface QueueStats {
@@ -101,12 +102,13 @@ interface QueueStats {
           <span class="material-symbols-outlined search-icon">search</span>
           <input
             type="text"
-            [(ngModel)]="searchQuery"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
             [placeholder]="langService.isRtl() ? 'بحث برقم الطابور، اسم المريض، أو الكود الموحد...' : 'Search by queue #, patient name, or Unified ID...'"
             class="search-input"
             />
-            @if (searchQuery) {
-              <button class="clear-btn" (click)="searchQuery = ''">
+            @if (searchQuery()) {
+              <button type="button" class="clear-btn" (click)="searchQuery.set('')">
                 <span class="material-symbols-outlined">close</span>
               </button>
             }
@@ -114,30 +116,34 @@ interface QueueStats {
 
           <div class="filter-tabs">
             <button
+              type="button"
               class="tab-btn"
-              [class.active]="activeTab === 'all'"
-              (click)="activeTab = 'all'"
+              [class.active]="activeTab() === 'all'"
+              (click)="activeTab.set('all')"
               >
               {{ langService.isRtl() ? 'الكل' : 'All' }} ({{ queueList().length }})
             </button>
             <button
+              type="button"
               class="tab-btn"
-              [class.active]="activeTab === 'waiting'"
-              (click)="activeTab = 'waiting'"
+              [class.active]="activeTab() === 'waiting'"
+              (click)="activeTab.set('waiting')"
               >
               {{ langService.isRtl() ? 'في الانتظار' : 'Waiting' }} ({{ stats().waiting }})
             </button>
             <button
+              type="button"
               class="tab-btn"
-              [class.active]="activeTab === 'inProgress'"
-              (click)="activeTab = 'inProgress'"
+              [class.active]="activeTab() === 'inProgress'"
+              (click)="activeTab.set('inProgress')"
               >
               {{ langService.isRtl() ? 'قيد الكشف' : 'In Consultation' }} ({{ stats().inProgress }})
             </button>
             <button
+              type="button"
               class="tab-btn"
-              [class.active]="activeTab === 'completed'"
-              (click)="activeTab = 'completed'"
+              [class.active]="activeTab() === 'completed'"
+              (click)="activeTab.set('completed')"
               >
               {{ langService.isRtl() ? 'المكتملة' : 'Completed' }} ({{ stats().completed }})
             </button>
@@ -147,7 +153,7 @@ interface QueueStats {
         <!-- Queue Cards List -->
         @if (filteredQueue().length > 0) {
           <div class="queue-list">
-            @for (item of filteredQueue(); track item) {
+            @for (item of filteredQueue(); track item.appointmentId) {
               <div
                 class="queue-card"
                 [class.active-consult]="item.status === 'Confirmed'"
@@ -190,9 +196,11 @@ interface QueueStats {
                 <!-- Action Controls -->
                 <div class="actions-col">
                   <!-- Call Patient Action -->
-                  @if (item.status === 'Pending' || item.status === 'Confirmed') {
+                  @if (item.status === 'Pending') {
                     <button
+                      type="button"
                       class="action-btn call-btn"
+                      [disabled]="updatingId() === item.appointmentId"
                       (click)="callPatient(item)"
                       [title]="langService.isRtl() ? 'استدعاء المريض للدخول' : 'Call Patient to Room'"
                       >
@@ -200,18 +208,24 @@ interface QueueStats {
                       <span>{{ langService.isRtl() ? 'استدعاء' : 'Call' }}</span>
                     </button>
                   }
-                  <!-- Start / Resume Encounter Action -->
-                  <button
-                    class="action-btn encounter-btn"
-                    (click)="startEncounter(item)"
-                    >
-                    <span class="material-symbols-outlined">stethoscope</span>
-                    <span>{{ langService.isRtl() ? 'بدء الكشف والروشتة' : 'Open Encounter' }}</span>
-                  </button>
+                  <!-- Start / Resume Encounter Action (Doctors / Admins only) -->
+                  @if (canStartEncounter(item)) {
+                    <button
+                      type="button"
+                      class="action-btn encounter-btn"
+                      [disabled]="updatingId() === item.appointmentId"
+                      (click)="startEncounter(item)"
+                      >
+                      <span class="material-symbols-outlined">stethoscope</span>
+                      <span>{{ langService.isRtl() ? 'بدء الكشف والروشتة' : 'Open Encounter' }}</span>
+                    </button>
+                  }
                   <!-- Mark Complete Action -->
                   @if (item.status !== 'Completed') {
                     <button
+                      type="button"
                       class="action-btn complete-btn"
+                      [disabled]="updatingId() === item.appointmentId"
                       (click)="markCompleted(item)"
                       [title]="langService.isRtl() ? 'تحديد كمكتمل' : 'Mark as Completed'"
                       >
@@ -381,7 +395,7 @@ interface QueueStats {
 
       &.in-progress .stat-icon {
         background: rgba(8, 131, 149, 0.12);
-        color: var(--color-primary-ocean);
+        color: var(--color-primary-base, #088395);
       }
 
       &.completed .stat-icon {
@@ -391,7 +405,31 @@ interface QueueStats {
 
       &.total .stat-icon {
         background: rgba(10, 77, 104, 0.1);
-        color: var(--color-primary-deep);
+        color: var(--color-primary-dark, #0A4D68);
+      }
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.45rem;
+      height: 40px;
+      padding: 0 1rem;
+      border-radius: 10px;
+      font-size: 0.86rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--color-border-subtle);
+      background: var(--color-surface-card);
+      color: var(--color-text-main);
+      transition: all 0.2s ease;
+
+      .material-symbols-outlined { font-size: 1.1rem; }
+
+      &:hover {
+        border-color: var(--color-primary-base, #088395);
+        color: var(--color-primary-base, #088395);
       }
     }
 
@@ -411,7 +449,7 @@ interface QueueStats {
     .search-box {
       position: relative;
       flex: 1;
-      min-width: 260px;
+      min-width: min(100%, 260px);
 
       .search-icon {
         position: absolute;
@@ -433,7 +471,7 @@ interface QueueStats {
 
         &:focus {
           outline: none;
-          border-color: var(--color-primary-ocean);
+          border-color: var(--color-primary-base, #088395);
         }
       }
 
@@ -455,6 +493,13 @@ interface QueueStats {
       background: var(--color-bg-app);
       padding: 0.25rem;
       border-radius: var(--radius-md);
+      max-width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
+
+      &::-webkit-scrollbar {
+        display: none;
+      }
 
       .tab-btn {
         background: none;
@@ -465,6 +510,7 @@ interface QueueStats {
         font-weight: 600;
         color: var(--color-text-muted);
         cursor: pointer;
+        white-space: nowrap;
         transition: all 0.2s;
 
         &:hover {
@@ -473,7 +519,7 @@ interface QueueStats {
 
         &.active {
           background: var(--color-surface-card);
-          color: var(--color-primary-ocean);
+          color: var(--color-primary-base, #088395);
           box-shadow: var(--shadow-sm);
         }
       }
@@ -499,12 +545,12 @@ interface QueueStats {
       transition: all 0.2s ease;
 
       &:hover {
-        border-color: var(--color-primary-mint);
+        border-color: var(--color-primary-accent, #05BFDB);
         box-shadow: var(--shadow-md);
       }
 
       &.active-consult {
-        border-left: 4px solid var(--color-primary-ocean);
+        border-left: 4px solid var(--color-primary-base, #088395);
         background: linear-gradient(to right, rgba(8, 131, 149, 0.03), transparent);
       }
 
@@ -520,7 +566,7 @@ interface QueueStats {
       justify-content: center;
       width: 56px;
       height: 56px;
-      background: var(--color-surface-subtle);
+      background: var(--color-surface-tint);
       border: 1px solid var(--color-border-subtle);
       border-radius: var(--radius-md);
 
@@ -534,7 +580,7 @@ interface QueueStats {
       .token-number {
         font-size: 1.4rem;
         font-weight: 900;
-        color: var(--color-primary-deep);
+        color: var(--color-primary-dark, #0A4D68);
         line-height: 1.1;
       }
     }
@@ -565,7 +611,7 @@ interface QueueStats {
           font-size: 0.8rem;
           font-weight: 700;
           background: rgba(10, 77, 104, 0.08);
-          color: var(--color-primary-deep);
+          color: var(--color-primary-dark, #0A4D68);
           padding: 0.2rem 0.55rem;
           border-radius: var(--radius-sm);
 
@@ -615,8 +661,8 @@ interface QueueStats {
 
       &.in-consultation {
         background: rgba(8, 131, 149, 0.15);
-        color: var(--color-primary-deep);
-        .status-dot { background: var(--color-primary-ocean); }
+        color: var(--color-primary-dark, #0A4D68);
+        .status-dot { background: var(--color-primary-base, #088395); }
       }
 
       &.completed {
@@ -665,11 +711,12 @@ interface QueueStats {
         }
 
         &.encounter-btn {
-          background: var(--color-primary-deep);
-          color: #fff;
+          background: linear-gradient(135deg, var(--color-primary-dark, #0A4D68), var(--color-primary-base, #088395));
+          color: #FFFFFF;
 
           &:hover {
-            background: var(--color-primary-ocean);
+            background: var(--color-primary-dark, #0A4D68);
+            transform: translateY(-1px);
           }
         }
 
@@ -727,7 +774,7 @@ interface QueueStats {
 
       .queue-card.active-consult {
         border-left: none;
-        border-right: 4px solid var(--color-primary-ocean);
+        border-right: 4px solid var(--color-primary-base, #088395);
         background: linear-gradient(to left, rgba(8, 131, 149, 0.03), transparent);
       }
     }
@@ -737,10 +784,34 @@ interface QueueStats {
       .queue-card {
         grid-template-columns: 1fr;
         gap: 1rem;
+        padding: 1.1rem;
+      }
+      .patient-main-info {
+        min-width: 0;
       }
       .actions-col {
         justify-content: flex-start;
         flex-wrap: wrap;
+      }
+    }
+
+    @media (max-width: 640px) {
+      .filter-tabs {
+        flex-wrap: wrap;
+        width: 100%;
+        overflow-x: visible;
+      }
+
+      .filter-tabs .tab-btn {
+        flex: 1 1 auto;
+        text-align: center;
+      }
+    }
+
+    @media (max-width: 480px) {
+      .actions-col .action-btn {
+        flex: 1 1 auto;
+        justify-content: center;
       }
     }
   `]
@@ -750,10 +821,12 @@ export class DoctorQueueComponent implements OnInit {
   private authService = inject(AuthService);
   public langService = inject(LanguageService);
   private router = inject(Router);
+  private toastService = inject(ToastService);
 
   public queueList = signal<DailyQueueItemDto[]>([]);
-  public searchQuery = '';
-  public activeTab: 'all' | 'waiting' | 'inProgress' | 'completed' = 'all';
+  public searchQuery = signal<string>('');
+  public activeTab = signal<'all' | 'waiting' | 'inProgress' | 'completed'>('all');
+  public updatingId = signal<string | null>(null);
 
   public todayDisplay = new Intl.DateTimeFormat('en-US', {
     weekday: 'long',
@@ -774,24 +847,26 @@ export class DoctorQueueComponent implements OnInit {
 
   public filteredQueue = computed(() => {
     let list = this.queueList();
+    const tab = this.activeTab();
+    const query = this.searchQuery().trim().toLowerCase();
 
     // Tab filter
-    if (this.activeTab === 'waiting') {
+    if (tab === 'waiting') {
       list = list.filter(i => i.status === 'Pending');
-    } else if (this.activeTab === 'inProgress') {
+    } else if (tab === 'inProgress') {
       list = list.filter(i => i.status === 'Confirmed' || (i.status as any) === 'InConsultation');
-    } else if (this.activeTab === 'completed') {
+    } else if (tab === 'completed') {
       list = list.filter(i => i.status === 'Completed');
     }
 
     // Search query filter
-    if (this.searchQuery.trim()) {
-      const q = this.searchQuery.toLowerCase();
+    if (query) {
       list = list.filter(
         i =>
-          i.patientName.toLowerCase().includes(q) ||
-          i.unifiedPatientId.toLowerCase().includes(q) ||
-          i.queueNumber?.toString().includes(q)
+          (i.patientName || '').toLowerCase().includes(query) ||
+          (i.unifiedPatientId || '').toLowerCase().includes(query) ||
+          (i.doctorName || '').toLowerCase().includes(query) ||
+          i.queueNumber?.toString().includes(query)
       );
     }
 
@@ -806,91 +881,118 @@ export class DoctorQueueComponent implements OnInit {
     const today = new Date().toISOString().split('T')[0];
     this.appointmentService.getDailyQueue('1', today).subscribe({
       next: data => {
-        if (data && data.length > 0) {
-          this.queueList.set(data);
-        } else {
-          this.seedInitialQueue();
-        }
+        this.queueList.set(data ?? []);
       },
       error: () => {
-        this.seedInitialQueue();
+        this.queueList.set([]);
+        this.toastService.error(
+          this.langService.isRtl()
+            ? 'تعذر تحميل طابور اليوم من الخادم.'
+            : 'Could not load daily queue from server.'
+        );
       }
     });
   }
 
-  private seedInitialQueue(): void {
-    const mocks: DailyQueueItemDto[] = [
-      {
-        appointmentId: '101',
-        queueNumber: 1,
-        patientName: 'Ahmed Mahmoud Hassan',
-        unifiedPatientId: 'SH-2026-000101',
-        appointmentTime: '09:00 AM',
-        status: 'Completed',
-        doctorName: 'Dr. Sarah Smith'
-      },
-      {
-        appointmentId: '102',
-        queueNumber: 2,
-        patientName: 'Mona Youssef El-Sayed',
-        unifiedPatientId: 'SH-2026-000102',
-        appointmentTime: '09:30 AM',
-        status: 'Confirmed', // Currently in consultation
-        doctorName: 'Dr. Sarah Smith'
-      },
-      {
-        appointmentId: '103',
-        queueNumber: 3,
-        patientName: 'Tarek Zaki Ibrahim',
-        unifiedPatientId: 'SH-2026-000103',
-        appointmentTime: '10:00 AM',
-        status: 'Pending',
-        doctorName: 'Dr. Sarah Smith'
-      },
-      {
-        appointmentId: '104',
-        queueNumber: 4,
-        patientName: 'Nouran Karim Adel',
-        unifiedPatientId: 'SH-2026-000104',
-        appointmentTime: '10:30 AM',
-        status: 'Pending',
-        doctorName: 'Dr. Sarah Smith'
-      },
-      {
-        appointmentId: '105',
-        queueNumber: 5,
-        patientName: 'Khaled Omar Mansour',
-        unifiedPatientId: 'SH-2026-000105',
-        appointmentTime: '11:00 AM',
-        status: 'Pending',
-        doctorName: 'Dr. Sarah Smith'
+  canStartEncounter(item: DailyQueueItemDto): boolean {
+    const user = this.authService.currentUser();
+    if (!user) return false;
+    if (user.roleName === 'ClinicAdmin' || user.roleName === 'SystemAdmin') {
+      return true;
+    }
+    if (user.roleName === 'Doctor') {
+      if (item.doctorId && user.doctorId && Number(item.doctorId) !== Number(user.doctorId)) {
+        return false;
       }
-    ];
-    this.queueList.set(mocks);
+      return true;
+    }
+    return false;
   }
 
-  callPatient(item: DailyQueueItemDto): void {
-    item.status = 'Confirmed';
-    this.queueList.update(list => [...list]);
-    alert(
-      this.langService.isRtl()
-        ? `تم استدعاء المريض رقم ${item.queueNumber}: ${item.patientName} للدخول إلى غرفة الكشف`
-        : `Calling Queue #${item.queueNumber}: ${item.patientName} to the examination room.`
+  private setItemStatusLocally(appointmentId: string, status: AppointmentStatus): void {
+    this.queueList.update(list =>
+      list.map(q => (q.appointmentId === appointmentId ? { ...q, status } : q))
     );
   }
 
-  startEncounter(item: DailyQueueItemDto): void {
-    this.router.navigate(['/doctor/encounter', item.appointmentId], {
-      queryParams: {
-        patientName: item.patientName,
-        unifiedId: item.unifiedPatientId
+  callPatient(item: DailyQueueItemDto): void {
+    if (this.updatingId() === item.appointmentId) return;
+    this.updatingId.set(item.appointmentId);
+
+    this.appointmentService.updateStatus(item.appointmentId, 'Confirmed').subscribe({
+      next: () => {
+        this.updatingId.set(null);
+        this.setItemStatusLocally(item.appointmentId, 'Confirmed');
+        this.toastService.info(
+          this.langService.isRtl()
+            ? `تم استدعاء المريض رقم ${item.queueNumber}: ${item.patientName} للدخول إلى غرفة الكشف`
+            : `Calling Queue #${item.queueNumber}: ${item.patientName} to the examination room.`,
+          this.langService.isRtl() ? 'استدعاء لغرفة الكشف' : 'Patient Callout'
+        );
+      },
+      error: () => {
+        this.updatingId.set(null);
+        this.toastService.error(
+          this.langService.isRtl()
+            ? 'تعذر تحديث حالة المريض على الخادم.'
+            : 'Failed to update patient status on server.'
+        );
       }
     });
   }
 
+  startEncounter(item: DailyQueueItemDto): void {
+    const navigateToEncounter = () => {
+      this.router.navigate(['/doctor/encounter', item.appointmentId], {
+        queryParams: {
+          patientName: item.patientName,
+          unifiedId: item.unifiedPatientId
+        }
+      });
+    };
+
+    if (item.status === 'Pending') {
+      this.updatingId.set(item.appointmentId);
+      this.appointmentService.updateStatus(item.appointmentId, 'Confirmed').subscribe({
+        next: () => {
+          this.updatingId.set(null);
+          this.setItemStatusLocally(item.appointmentId, 'Confirmed');
+          navigateToEncounter();
+        },
+        error: () => {
+          this.updatingId.set(null);
+          navigateToEncounter();
+        }
+      });
+      return;
+    }
+
+    navigateToEncounter();
+  }
+
   markCompleted(item: DailyQueueItemDto): void {
-    item.status = 'Completed';
-    this.queueList.update(list => [...list]);
+    if (this.updatingId() === item.appointmentId) return;
+    this.updatingId.set(item.appointmentId);
+
+    this.appointmentService.updateStatus(item.appointmentId, 'Completed').subscribe({
+      next: () => {
+        this.updatingId.set(null);
+        this.setItemStatusLocally(item.appointmentId, 'Completed');
+        this.toastService.success(
+          this.langService.isRtl()
+            ? `تم تحديد كشف المريض #${item.queueNumber} (${item.patientName}) كمكتمل.`
+            : `Marked Queue #${item.queueNumber} (${item.patientName}) as completed.`
+        );
+      },
+      error: () => {
+        this.updatingId.set(null);
+        this.toastService.error(
+          this.langService.isRtl()
+            ? 'تعذر إنهاء الحالة على الخادم.'
+            : 'Failed to mark appointment as completed.'
+        );
+      }
+    });
   }
 
   getStatusClass(status: AppointmentStatus): string {

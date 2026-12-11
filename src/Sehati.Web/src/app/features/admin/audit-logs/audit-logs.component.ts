@@ -338,7 +338,7 @@ import { AuditLogDto } from '../../../core/models/clinical.models';
         border-radius: var(--radius-md);
         padding: 0.4rem 0.75rem;
         flex: 1;
-        min-width: 280px;
+        min-width: min(100%, 280px);
 
         span { color: var(--color-text-muted); }
         input {
@@ -353,9 +353,11 @@ import { AuditLogDto } from '../../../core/models/clinical.models';
 
       .filter-dropdowns {
         display: flex;
+        flex-wrap: wrap;
         gap: 0.75rem;
 
         select {
+          flex: 1 1 140px;
           padding: 0.5rem 0.85rem;
           border-radius: var(--radius-md);
           border: 1px solid var(--color-border-subtle);
@@ -563,6 +565,16 @@ import { AuditLogDto } from '../../../core/models/clinical.models';
       direction: rtl;
       .styled-table th { text-align: right; }
     }
+
+    @media (max-width: 640px) {
+      .toolbar-card .filter-dropdowns {
+        width: 100%;
+      }
+
+      .modal-dialog .modal-body .meta-grid {
+        grid-template-columns: 1fr;
+      }
+    }
   `]
 })
 export class AuditLogsComponent implements OnInit {
@@ -631,7 +643,7 @@ export class AuditLogsComponent implements OnInit {
       {
         id: 'aud-901',
         userId: '2',
-        userEmail: 'dr.sarah@sehati.gov.eg',
+        userEmail: 'dr.karim@alnile-clinics.eg',
         action: 'READ / VIEW',
         entityName: 'MedicalRecord',
         entityId: 'MR-1001',
@@ -642,7 +654,7 @@ export class AuditLogsComponent implements OnInit {
       {
         id: 'aud-902',
         userId: '2',
-        userEmail: 'dr.sarah@sehati.gov.eg',
+        userEmail: 'dr.karim@alnile-clinics.eg',
         action: 'CREATE',
         entityName: 'Prescription',
         entityId: 'RX-8841',
@@ -657,7 +669,7 @@ export class AuditLogsComponent implements OnInit {
         action: 'GRANT',
         entityName: 'AccessPermission',
         entityId: 'PERM-4401',
-        details: 'Granted 30-day ViewAndAddRecords consent to Dr. Sarah Smith',
+        details: 'Granted 30-day ViewAndAddRecords consent to Dr. Karim El-Shazly',
         ipAddress: '156.204.88.9',
         timestamp: '2026-11-04T16:55:40Z'
       },

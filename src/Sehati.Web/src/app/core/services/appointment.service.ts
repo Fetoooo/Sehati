@@ -6,6 +6,7 @@ import {
   AppointmentDto,
   AppointmentStatus,
   CreateAppointmentDto,
+  DailyQueueItemApiDto,
   DailyQueueItemDto,
   FollowUpDto,
   PaginatedAppointmentsDto,
@@ -53,7 +54,9 @@ export class AppointmentService {
     let params = new HttpParams().set('clinicId', clinicId);
     if (date) params = params.set('date', date);
 
-    return this.http.get<DailyQueueItemDto[]>(`${this.baseUrl}/queue`, { params });
+    return this.http.get<DailyQueueItemApiDto[]>(`${this.baseUrl}/queue`, { params }).pipe(
+      map((items) => (items || []).map((item) => this.toQueueItem(item)))
+    );
   }
 
   getFollowUps(patientId?: string, doctorId?: string): Observable<FollowUpDto[]> {
@@ -64,10 +67,41 @@ export class AppointmentService {
     return this.http.get<FollowUpDto[]>(`${this.baseUrl}/follow-ups`, { params });
   }
 
+  private normalizeStatus(raw: number | AppointmentStatus): AppointmentStatus {
+    if (typeof raw === 'number') {
+      return (['Pending', 'Confirmed', 'Completed', 'Cancelled', 'NoShow'][raw - 1] as AppointmentStatus) || 'Pending';
+    }
+    return raw || 'Pending';
+  }
+
+  private formatQueueTime(startTime?: string): string {
+    if (!startTime) return '—';
+    const [hhStr, mmStr] = startTime.split(':');
+    const hh = Number(hhStr);
+    const mm = Number(mmStr || '0');
+    if (Number.isNaN(hh)) return startTime;
+    const period = hh >= 12 ? 'PM' : 'AM';
+    const h12 = hh % 12 === 0 ? 12 : hh % 12;
+    return `${String(h12).padStart(2, '0')}:${String(mm).padStart(2, '0')} ${period}`;
+  }
+
+  private toQueueItem(item: DailyQueueItemApiDto): DailyQueueItemDto {
+    return {
+      appointmentId: String(item.appointmentId),
+      patientId: item.patientId,
+      doctorId: item.doctorId,
+      queueNumber: item.queueNumber,
+      patientName: item.patientName,
+      unifiedPatientId: item.unifiedPatientId,
+      startTime: item.startTime,
+      appointmentTime: this.formatQueueTime(item.startTime),
+      status: this.normalizeStatus(item.status),
+      doctorName: item.doctorName
+    };
+  }
+
   private toAppointment(appointment: AppointmentApiDto): AppointmentDto {
-    const status: AppointmentStatus = typeof appointment.status === 'number'
-      ? (['Pending', 'Confirmed', 'Completed', 'Cancelled', 'NoShow'][appointment.status - 1] as AppointmentStatus)
-      : appointment.status as unknown as AppointmentStatus;
+    const status = this.normalizeStatus(appointment.status);
     return {
       id: String(appointment.appointmentId),
       patientId: String(appointment.patientId),

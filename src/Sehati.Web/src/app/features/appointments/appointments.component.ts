@@ -222,10 +222,10 @@ import { ClinicDto, DoctorDto } from '../../core/models/clinic.models';
 
     .filter-tabs {
       display: flex;
+      flex-wrap: wrap;
       gap: 0.5rem;
       border-bottom: 1px solid var(--color-border-subtle);
       padding-bottom: 0.75rem;
-      overflow-x: auto;
     }
 
     .filter-btn {
@@ -257,7 +257,7 @@ import { ClinicDto, DoctorDto } from '../../core/models/clinic.models';
 
     .appointments-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
       gap: 1.5rem;
     }
 
@@ -272,6 +272,7 @@ import { ClinicDto, DoctorDto } from '../../core/models/clinic.models';
       display: flex;
       align-items: flex-start;
       justify-content: space-between;
+      flex-wrap: wrap;
       gap: 0.75rem;
     }
 

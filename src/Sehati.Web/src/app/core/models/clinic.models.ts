@@ -1,5 +1,7 @@
 export interface ClinicDto {
   id: string;
+  clinicId?: number;
+  clinicName?: string;
   name: string;
   address: string;
   city: string;
@@ -15,9 +17,11 @@ export interface ClinicDto {
 
 export interface DoctorDto {
   id: string;
-  userId: string;
+  doctorId?: number;
+  userId: string | number;
   fullName: string;
   email?: string | null;
+  phone?: string;
   phoneNumber: string;
   specialty: string;
   licenseNumber: string;

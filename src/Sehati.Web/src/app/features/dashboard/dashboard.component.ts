@@ -45,6 +45,15 @@ interface HealthResponse {
                 <span class="material-symbols-outlined">login</span>
                 <span>{{ langService.t('signInBtn') }}</span>
               </a>
+            } @else {
+              <a [routerLink]="primaryPortalRoute()" class="medic-btn btn-primary">
+                <span class="material-symbols-outlined">medical_information</span>
+                <span>{{ langService.isRtl() ? 'فتح بوابتي الصحية' : 'Open My Workspace' }}</span>
+              </a>
+              <a routerLink="/" class="medic-btn btn-outline">
+                <span class="material-symbols-outlined">home</span>
+                <span>{{ langService.isRtl() ? 'الصفحة الرئيسية' : 'Main Page' }}</span>
+              </a>
             }
           </div>
         </div>
@@ -72,9 +81,9 @@ interface HealthResponse {
         </div>
       </section>
 
-      <!-- Key Metrics & Feature Highlights Grid -->
+      <!-- Key Metrics & Feature Highlights Grid (Clickable Quick Navigation) -->
       <section class="metrics-grid">
-        <div class="medic-card metric-card">
+        <a routerLink="/passport" class="medic-card metric-card clickable-card">
           <div class="card-icon-bubble primary">
             <span class="material-symbols-outlined">personal_injury</span>
           </div>
@@ -87,9 +96,9 @@ interface HealthResponse {
               : 'Full medical history, allergies, medications, lab tests, and imaging scans.' }}
             </p>
           </div>
-        </div>
+        </a>
 
-        <div class="medic-card metric-card">
+        <a [routerLink]="prescriptionsRoute()" class="medic-card metric-card clickable-card">
           <div class="card-icon-bubble accent">
             <span class="material-symbols-outlined">prescriptions</span>
           </div>
@@ -102,9 +111,9 @@ interface HealthResponse {
               : 'Doctor-issued digital prescriptions with dosages, durations, and instructions.' }}
             </p>
           </div>
-        </div>
+        </a>
 
-        <div class="medic-card metric-card">
+        <a [routerLink]="schedulingRoute()" class="medic-card metric-card clickable-card">
           <div class="card-info-bubble-wrap">
             <div class="card-icon-bubble emerald">
               <span class="material-symbols-outlined">calendar_month</span>
@@ -119,9 +128,9 @@ interface HealthResponse {
               : 'Double-booking collision prevention and daily clinic queue management.' }}
             </p>
           </div>
-        </div>
+        </a>
 
-        <div class="medic-card metric-card">
+        <a [routerLink]="privacyRoute()" class="medic-card metric-card clickable-card">
           <div class="card-icon-bubble purple">
             <span class="material-symbols-outlined">lock_open</span>
           </div>
@@ -134,7 +143,7 @@ interface HealthResponse {
               : 'Granular permissions with active verification and immediate revocation.' }}
             </p>
           </div>
-        </div>
+        </a>
       </section>
     </div>
     `,
@@ -218,7 +227,7 @@ interface HealthResponse {
       border: 1px solid var(--color-border-subtle);
       border-radius: var(--radius-md);
       padding: 1.25rem 1.5rem;
-      min-width: 240px;
+      min-width: min(100%, 240px);
       box-shadow: var(--shadow-sm);
 
       .status-header {
@@ -280,7 +289,7 @@ interface HealthResponse {
 
     .metrics-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
       gap: 1.5rem;
     }
 
@@ -290,6 +299,15 @@ interface HealthResponse {
       gap: 1rem;
       position: relative;
       overflow: hidden;
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+
+      &.clickable-card:hover {
+        transform: translateY(-3px);
+        border-color: var(--color-primary-base);
+        box-shadow: 0 14px 28px -10px rgba(8, 131, 149, 0.18);
+      }
 
       .card-icon-bubble {
         width: 48px;
@@ -372,6 +390,32 @@ export class DashboardComponent implements OnInit {
   public user = this.authService.currentUser;
   isApiOnline = false;
   hasCheckedApi = false;
+
+  primaryPortalRoute(): string {
+    const role = this.authService.userRole();
+    if (role === 'Doctor') return '/doctor/queue';
+    if (role === 'Receptionist') return '/receptionist';
+    if (role === 'ClinicAdmin') return '/clinic/admin';
+    if (role === 'SystemAdmin') return '/admin/audit';
+    return '/passport';
+  }
+
+  prescriptionsRoute(): string {
+    const role = this.authService.userRole();
+    return role === 'Doctor' ? '/doctor/encounter' : '/passport';
+  }
+
+  schedulingRoute(): string {
+    const role = this.authService.userRole();
+    if (role === 'Doctor') return '/doctor/queue';
+    if (role === 'Receptionist') return '/receptionist';
+    return '/appointments';
+  }
+
+  privacyRoute(): string {
+    const role = this.authService.userRole();
+    return role === 'SystemAdmin' ? '/admin/audit' : '/consent';
+  }
 
   ngOnInit(): void {
     this.http.get<HealthResponse>('/api/health').subscribe({
